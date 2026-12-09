@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Big Pivot / Sedart Trades Marketplace
 
-## Getting Started
+Detroit's pre-vetted municipal & commercial contractor marketplace — City of Detroit, Detroit Housing Commission,
+UPrep, Continental Management and commercial buyers, matched only with contractors who pass the **"No Jack Legs"** gate.
 
-First, run the development server:
+## ▶ Open the live demo (zero install)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/stallingsderrick-maker/bigpivot?ref=claude/bigpivot-mvp&quickstart=1)
+
+1. Click the button above, then **Create codespace**.
+2. Wait ~2 minutes. Everything installs, the Detroit demo data loads, and the app opens in a new browser tab by itself.
+3. If the tab doesn't open, go to the **Ports** tab at the bottom and click the 🌐 globe next to port **3000**.
+
+To share the running site with someone else, right-click port 3000 in the **Ports** tab → **Port Visibility → Public**, then send them the URL.
+Stop the codespace when you're done (github.com/codespaces) to save your free hours.
+
+## Run on your own computer
+
+Requires Node.js 20+.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The database is created and seeded automatically on first run.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo walkthrough
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use the dark **Demo Mode** bar at the top to switch roles:
 
-## Learn More
+1. **Public Visitor** — landing page → *Find Contractors* → filter by HUD Section 3 / Bonded / Davis-Bacon → open a profile.
+2. **Verified Contractor** — *Bid Board* → City/DHC digest tab → *Submit Quote* on a scope → *Capability Statement* → Download PDF.
+3. **Admin** — Command Center: approve applicants (the sole-proprietor "jack leg" can't be approved), Sub-Tier COI alerts, CSV digest import, escrow 7-day hold → release.
+4. Bonus: `/verify-reference/demo-ref-token` shows the reference growth loop.
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Sets up the database if needed, then starts http://localhost:3000 |
+| `npm run build` | Production build (zero TS/build errors) |
+| `npm run db:seed` | Wipe and reload the Detroit demo data |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stack: Next.js 16 · TypeScript · Tailwind v4 · Prisma 6 + SQLite · lucide-react · @react-pdf/renderer

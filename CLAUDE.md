@@ -69,4 +69,5 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 ## Commands
 - `npm run dev` — dev server on http://localhost:3000
 - `npm run build` — must pass with zero TS/build errors
-- `npm run db:reset` — re-push schema and reseed Detroit demo data
+- `npm run db:seed` — wipe and reload Detroit demo data (`predev`/`prebuild` auto-create + seed an empty DB)
+- `.devcontainer/` — zero-touch GitHub Codespaces: installs, seeds and opens the app on port 3000

@@ -9,7 +9,9 @@
     "lint": "eslint",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push && tsx prisma/seed.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "predev": "tsx scripts/ensure-db.ts",
+    "prebuild": "prisma generate && tsx scripts/ensure-db.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -30,8 +32,5 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   }
 }
