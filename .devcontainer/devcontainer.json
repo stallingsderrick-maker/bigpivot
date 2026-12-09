@@ -2,7 +2,8 @@
   "name": "Big Pivot / Sedart Trades Marketplace",
   "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
   "hostRequirements": { "cpus": 2, "memory": "4gb" },
-  "postCreateCommand": "npm ci",
+  "postCreateCommand": "bash .devcontainer/start.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
   "postAttachCommand": { "app": "npm run dev" },
   "forwardPorts": [3000],
   "portsAttributes": {

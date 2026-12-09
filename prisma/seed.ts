@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -234,6 +235,10 @@ async function main() {
   await prisma.auditEvent.createMany({ data: [
     { actor: "seed", action: "platform.launched", detailJson: JSON.stringify({ note: "Demo data loaded" }) },
   ] });
+
+  // Demo data version: ensure-db reloads the demo data automatically when this file's number changes.
+  const seedVersion = readFileSync("prisma/seed-version.txt", "utf8").trim();
+  await prisma.systemStatus.upsert({ where: { key: "seed.version" }, update: { value: JSON.stringify(seedVersion) }, create: { key: "seed.version", value: JSON.stringify(seedVersion) } });
 
   console.log(`Seeded ${profiles.length} verified contractors, ${digest.length} bid digest rows, 4 open jobs, revenue history, spotlights and a dispute.`);
 }

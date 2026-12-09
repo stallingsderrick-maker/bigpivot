@@ -5,10 +5,10 @@ UPrep, Continental Management and commercial buyers, matched only with contracto
 
 ## ▶ Open the live demo (zero install)
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/stallingsderrick-maker/bigpivot?ref=claude/bigpivot-mvp&quickstart=1)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/stallingsderrick-maker/bigpivot?ref=claude/bigpivot-mvp&devcontainer_path=.devcontainer%2Fbigpivot%2Fdevcontainer.json&quickstart=1)
 
-1. Click the button above, then **Create codespace**.
-2. Wait ~2 minutes. Everything installs, the Detroit demo data loads, and the app opens in a new browser tab by itself.
+1. Click the button above. (First time only: click **Create codespace**. After that the same link resumes it.)
+2. Wait ~2 minutes. It updates itself to the newest version, installs anything new, refreshes the Detroit demo data if needed, and opens the app in a new browser tab by itself. No deleting or rebuilding needed when new versions are pushed.
 3. If the tab doesn't open, go to the **Ports** tab at the bottom and click the 🌐 globe next to port **3000**.
 
 To share the running site with someone else, right-click port 3000 in the **Ports** tab → **Port Visibility → Public**, then send them the URL.

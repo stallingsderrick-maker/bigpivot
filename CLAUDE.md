@@ -95,5 +95,5 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 ## Commands
 - `npm run dev` — dev server on http://localhost:3000
 - `npm run build` — must pass with zero TS/build errors
-- `npm run db:seed` — wipe and reload Detroit demo data (`predev`/`prebuild` auto-create + seed an empty DB)
-- `.devcontainer/` — zero-touch GitHub Codespaces: installs, seeds and opens the app on port 3000
+- `npm run db:seed` — wipe and reload Detroit demo data (`predev`/`prebuild` auto-create, auto-rebuild on schema conflicts, and reseed when `prisma/seed-version.txt` changes — bump it whenever seed data or schema changes)
+- `.devcontainer/` — zero-touch GitHub Codespaces: `start.sh` runs on every start (git pull, reinstall if the lockfile changed), then the app seeds and opens on port 3000. Share link uses `.devcontainer/bigpivot/devcontainer.json`
