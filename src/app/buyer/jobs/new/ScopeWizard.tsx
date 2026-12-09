@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Explainer } from "@/components/easy/EasyMode";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Building2, CheckCircle2, ClipboardList, DollarSign, Landmark, Loader2, School, Send, ShieldCheck, Sparkles, Home, Wrench } from "lucide-react";
 import { createJobFromScope, previewEstimate } from "@/app/actions";
@@ -62,6 +63,7 @@ export function ScopeWizard({ tasks, ai }: { tasks: Record<string, Task[]>; ai: 
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="section-title">Post a Scope</h1>
       <p className="text-slate-600">Answer 4 quick questions. We draft the Scope of Work, flag Davis-Bacon / Section 3 / bonding rules, estimate Detroit pricing, and send it to qualified trades.</p>
+      <Explainer title="You don't need to be an expert">Just pick answers — we&apos;ll write the professional Scope of Work, flag any government rules (like prevailing wages for federal money), and give you a fair Detroit price range. You can edit everything before it goes out.</Explainer>
       <div className="mt-6 flex gap-2">
         {STEPS.map((s, i) => (
           <div key={s} className="flex-1">

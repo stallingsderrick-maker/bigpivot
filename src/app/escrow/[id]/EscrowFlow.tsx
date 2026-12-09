@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { Explainer } from "@/components/easy/EasyMode";
 import Link from "next/link";
 import { Camera, CheckCircle2, Flag, Hammer, Landmark, Lock, Megaphone, Phone, Scale, Timer, Wallet } from "lucide-react";
 import { approveRelease, flagIssue, publishSpotlight, respondToDispute, submitCompletionProof } from "@/app/actions";
@@ -70,6 +71,7 @@ export function EscrowFlow({ role, escrow, job, contractor, proof, dispute, spli
       <div className="text-xs font-semibold uppercase text-slate-500">Escrow · {job.buyer} · ZIP {job.zip}</div>
       <h1 className="section-title mt-1">{job.title}</h1>
 
+      <Explainer title="How this payment works">The buyer&apos;s money is already locked in escrow. The contractor uploads before/after photos, then the buyer has a few days to inspect. If nobody flags a problem, the contractor is paid automatically. If there is a problem, the money freezes until it&apos;s sorted out fairly.</Explainer>
       <ol className="mt-6 grid gap-3 sm:grid-cols-4">
         {steps.map((st, i) => {
           const done = i < stage || escrow.status === "RELEASED";

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
+import { Explainer } from "@/components/easy/EasyMode";
 import { LayoutGrid, Check } from "lucide-react";
 import { saveWidgets } from "@/app/actions";
 
@@ -29,6 +30,7 @@ export function Dashboard({ kind, title, subtitle, defs, widgets, enabled }: {
         </div>
         <button onClick={() => setEditing((e) => !e)} className="btn-secondary"><LayoutGrid className="h-4 w-4" /> {editing ? "Done" : "Customize widgets"}</button>
       </div>
+      <Explainer title="Your dashboard, your way">These boxes are &ldquo;widgets&rdquo;. Click <b>Customize widgets</b> to show only what you care about — your choice is saved. Anything that needs your attention (a quote, an inspection, a payout) shows up here first.</Explainer>
       {editing && (
         <div className="mt-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-card p-3">
           {defs.map((d) => (

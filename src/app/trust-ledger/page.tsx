@@ -1,4 +1,5 @@
 import { BadgeCheck, Building2, HardHat, Landmark, ShieldCheck, Users } from "lucide-react";
+import { Explainer } from "@/components/easy/EasyMode";
 import { prisma } from "@/lib/prisma";
 import { parseJson } from "@/lib/public";
 import { usd } from "@/lib/fees";
@@ -36,6 +37,7 @@ export default async function TrustLedger() {
       <span className="badge-gold"><BadgeCheck className="h-3.5 w-3.5" /> Live · read-only · shareable</span>
       <h1 className="section-title mt-2">Municipal Trust Ledger</h1>
       <p className="max-w-2xl text-slate-600">A civic scorecard for the City of Detroit, the Detroit Housing Commission, school districts and foundation partners: who&apos;s verified, how well they&apos;re insured, and how much of the bench is local, minority-, women- and Section 3-owned.</p>
+      <Explainer title="What this scorecard shows">A live report card for public partners: how many contractors are verified, how much insurance stands behind them, and how much of the bench is Detroit-based, minority-, women- or Section 3-owned. Numbers update automatically.</Explainer>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((x) => (
           <div key={x.l} className="card p-5">

@@ -4,6 +4,7 @@ import type { DemoRole } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { notificationScope } from "@/app/actions";
 import { ThemeToggle } from "./ThemeToggle";
+import { EasyToggle } from "./easy/EasyMode";
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Admin Dashboard" },
@@ -17,11 +18,11 @@ const ADMIN_NAV = [
 const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   PUBLIC: [
     { href: "/overview", label: "At a Glance" },
+    { href: "/how-it-works", label: "How It Works" },
     { href: "/contractors", label: "Find Contractors" },
     { href: "/bids", label: "Bid Board" },
     { href: "/showcase", label: "Showcase" },
     { href: "/trust-ledger", label: "Trust Ledger" },
-    { href: "/workshop", label: "Workshop" },
   ],
   CONTRACTOR: [
     { href: "/contractor", label: "My Dashboard" },
@@ -65,6 +66,7 @@ export async function SiteHeader({ role, theme }: { role: DemoRole; theme: "ligh
           ))}
         </nav>
         <div className="flex items-center gap-1">
+          <EasyToggle />
           <ThemeToggle initial={theme} />
           {scope && (
             <Link href="/notifications" className="relative rounded-lg p-2 text-slate-600 hover:bg-card" aria-label={`${unread} unread notifications`}>

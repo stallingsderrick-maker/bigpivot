@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Explainer } from "@/components/easy/EasyMode";
 import Link from "next/link";
 import { BadgeCheck, CalendarClock, CheckCircle2, ClipboardCheck, FileCheck2, GraduationCap, Landmark, QrCode, ShieldCheck, Upload, XCircle } from "lucide-react";
 import { importDigest, opsIssueTrial, opsToggleCheckIn, overrideLara, setVerification } from "@/app/actions";
@@ -42,6 +43,7 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
       <h1 className="section-title">Admin Dashboard</h1>
       <p className="text-slate-600">Welcome back, {name}.</p>
 
+      <Explainer title="Your admin work in one place">Start with the <b>Compliance Queue</b>: green checks mean a document passed; a contractor can only be approved when every check is green. <b>Verified Roster</b> shows who&apos;s live, <b>Bid Digest</b> holds City/DHC bids, and <b>Workshop</b> has attendees and the check-in QR code.</Explainer>
       <div className="mt-6 grid gap-3 sm:grid-cols-4">
         {[
           { l: "Packets to review", v: packets.length, i: FileCheck2 },

@@ -9,6 +9,8 @@ import { Suspense } from "react";
 import { ArchitectLoader } from "@/components/architect/ArchitectLoader";
 import { CommentsButton } from "@/components/comments/CommentsButton";
 import { LookSwitcher } from "@/components/LookSwitcher";
+import { EasyModeProvider, EasyPrompt } from "@/components/easy/EasyMode";
+import Link from "next/link";
 import { isFormat, isScheme, schemeCss } from "@/lib/looks";
 import { getStatus } from "@/lib/status";
 import { prisma } from "@/lib/prisma";
@@ -35,6 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const cFormat = jar.get("bp_format")?.value;
   const scheme = isScheme(cScheme) ? cScheme : siteScheme;
   const format = isFormat(cFormat) ? cFormat : siteFormat;
+  const easyCookie = jar.get("bp_easy")?.value;
   // Architect badge (Derrick only): radar alerts, workflow bottlenecks and confirmations waiting
   const badge = role === "SUPER_ADMIN"
     ? (await radarItems()).filter((i) => i.severity !== "info" || i.category === "Workflow").length + (await prisma.changeRequest.count({ where: { status: "PROPOSED" } }))
@@ -43,19 +46,22 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" className={theme === "dark" ? "dark" : ""} data-scheme={scheme} data-format={format}>
       <head><style>{schemeCss}</style></head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
+        <EasyModeProvider initial={easyCookie === "on"}>
         <DemoBanner />
         <DemoRoleBar role={role} signedInAs={role === "SUPER_ADMIN" ? "Derrick (Admin)" : role === "OPS_DIRECTOR" ? "Regina (Admin)" : undefined} />
         <SiteHeader role={role} theme={theme} />
+        <EasyPrompt undecided={!easyCookie} />
         <main>{children}</main>
         <footer className="mt-20 border-t border-slate-200 bg-card">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:justify-between">
-            <p>© 2026 Big Pivot / Sedart Trades Marketplace · Detroit, Michigan</p>
+            <p>© 2026 Big Pivot / Sedart Trades Marketplace · Detroit, Michigan · <Link href="/sitemap" className="underline">Site map</Link> · <Link href="/how-it-works" className="underline">How it works</Link></p>
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>
           </div>
         </footer>
         {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <LookSwitcher scheme={scheme} format={format} siteScheme={siteScheme} siteFormat={siteFormat} canSetDefault={role === "SUPER_ADMIN"} />}
         {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <CommentsButton canMakeRequests={role === "SUPER_ADMIN"} />}
         {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectLoader badge={badge} /></Suspense>}
+        </EasyModeProvider>
       </body>
     </html>
   );

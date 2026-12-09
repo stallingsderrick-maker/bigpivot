@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { Explainer } from "@/components/easy/EasyMode";
 import Link from "next/link";
 import { Building2, CalendarClock, CheckCircle2, ExternalLink, FileDown, Gavel, Landmark, Lock, Plus, Send, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { submitQuote } from "@/app/actions";
@@ -38,6 +39,9 @@ export function BidBoard({ role, digest, jobs, fees, me, subPool }: { role: Demo
         </select>
       </div>
 
+      <Explainer title="Two kinds of work on this page">
+        <b>Open Buyer Scopes</b> are jobs posted right here — click <b>Submit Quote</b>. The <b>City of Detroit / DHC Digest</b> lists official public bids; click <b>Assemble Bid Packet</b> to get a ready-to-submit PDF, then file it on the City or DHC portal. Red dates mean the deadline is close.
+      </Explainer>
       {role !== "CONTRACTOR" && (
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-gold/30 bg-amber-50 p-4 text-sm text-slate-700">
           <Lock className="mt-0.5 h-5 w-5 shrink-0 text-gold" />

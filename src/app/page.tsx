@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Explainer } from "@/components/easy/EasyMode";
 import {
   ArrowRight, BadgeCheck, Building2, FileCheck2, Landmark, Lock, School, ShieldCheck, Users, Wallet, CalendarDays, Snowflake, Sun, Leaf, Flower2,
 } from "lucide-react";
@@ -85,6 +86,9 @@ export default async function Home() {
         </div>
       </section>
 
+      <div className="mx-auto max-w-7xl px-4">
+        <Explainer title="What is this site?">Big Pivot is like a trusted &ldquo;hiring hall&rdquo; for Detroit trades. Buyers (the City, DHC, schools, landlords) post work. Only contractors who passed strict checks can quote. Payment is held safely until the job is inspected. Start with <a href="/how-it-works" className="font-semibold text-brand underline">How It Works</a> or <a href="/overview" className="font-semibold text-brand underline">At a Glance</a>.</Explainer>
+      </div>
       {/* WORKSHOP BANNER */}
       <section className="bg-navy">
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-4 px-4 py-6 text-white md:flex-row md:items-center md:justify-between">

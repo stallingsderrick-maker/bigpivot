@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Explainer } from "@/components/easy/EasyMode";
 import { MapPin, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -57,6 +58,7 @@ export default async function ContractorsPage({ searchParams }: { searchParams: 
         <span className="badge-gold self-start md:self-auto"><ShieldCheck className="h-3.5 w-3.5" /> {list.length} verified matches</span>
       </div>
 
+      <Explainer title="How to use this directory">Everyone listed here already passed our &ldquo;No Jack Legs&rdquo; checks (real business, licensed, insured). Use the filters on the left — for example tick <b>HUD Section 3</b> for DHC work. <b>Municipal Elite</b> contractors are the top-rated and are shown first. Phone numbers stay hidden until you hire through escrow.</Explainer>
       <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
         <form method="get" className="card h-fit space-y-5 p-5 lg:sticky lg:top-24">
           <div className="flex items-center gap-2 font-bold text-navy"><SlidersHorizontal className="h-4 w-4" /> Filters</div>

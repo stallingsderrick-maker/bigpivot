@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Explainer } from "@/components/easy/EasyMode";
 import { ArrowRight, BadgeCheck, Building2, ClipboardCheck, HandCoins, Hammer, Landmark, School, Search, ShieldCheck, Timer, Users, Wallet } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getFeeSettings } from "@/lib/settings";
@@ -34,6 +35,7 @@ export default async function Overview() {
         <Link href="/" className="text-sm font-semibold text-brand">Full home page →</Link>
       </div>
 
+      <Explainer title="The 30-second version">Top row = live numbers. Middle = the 6 steps every job follows. Bottom = who uses it, why they trust it, and how the business earns money. Click any button at the bottom to dig deeper.</Explainer>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           { l: "Verified contractors", v: String(verified) },

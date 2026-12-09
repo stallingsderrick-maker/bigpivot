@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Explainer } from "@/components/easy/EasyMode";
 import { MapPin, Star } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { tierFor } from "@/lib/trust";
@@ -18,6 +19,7 @@ export default async function Showcase() {
       <span className="badge-gold">Completed in Detroit</span>
       <h1 className="section-title mt-2">Detroit Project Spotlights</h1>
       <p className="max-w-2xl text-slate-600">Real jobs, finished by verified contractors and paid through escrow. Every spotlight is one click to share on LinkedIn, Facebook or Instagram.</p>
+      <Explainer title="Real jobs, finished and paid">Each card is a completed job with before/after photos and the buyer&apos;s review. Contractors can share them on LinkedIn, Facebook or Instagram with one click — free marketing for them and for Detroit.</Explainer>
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {spots.map((sp) => {
           const t = tierFor({ ...sp.contractor, verifiedReferences: sp.contractor.references.length });

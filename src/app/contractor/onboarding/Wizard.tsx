@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { Explainer } from "@/components/easy/EasyMode";
 import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, CheckCircle2, Copy, FileCheck2, Landmark, Plus, ShieldCheck, Sparkles, Trash2, Users, Vault, XCircle,
@@ -116,6 +117,7 @@ export function OnboardingWizard({ referredByToken, promo }: { referredByToken?:
         <button onClick={() => setF(DEMO)} className="btn-secondary"><Sparkles className="h-4 w-4 text-gold" /> Fill demo data</button>
       </div>
 
+      <Explainer title="Why we ask for all this">Buyers like the City and DHC can only hire real, insured, licensed businesses. Passing these checks once means you can quote public and private jobs here forever. Tip: click <b>Fill demo data</b> to see a complete example. Stuck? Our Bid-Ready team can do it for you.</Explainer>
       {/* Progress */}
       <ol className="mt-8 grid grid-cols-3 gap-2 md:grid-cols-6">
         {STEPS.map((s, i) => (
