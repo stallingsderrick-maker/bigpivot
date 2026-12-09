@@ -1,0 +1,27 @@
+# Render Blueprint: permanent demo of Big Pivot / Sedart Trades Marketplace.
+# Render dashboard → New → Blueprint → pick this repo + branch claude/bigpivot-mvp.
+services:
+  - type: web
+    name: bigpivot-demo
+    runtime: node
+    plan: free
+    branch: claude/bigpivot-mvp
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:demo
+    healthCheckPath: /api/live
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_MODE
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      # Render asks for these when you create the Blueprint — set real passwords.
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false
+      - key: OPS_DIRECTOR_PASSWORD
+        sync: false
+      # Optional: full Claude AI for the Co-Pilot (leave blank for the demo brain)
+      - key: ANTHROPIC_API_KEY
+        sync: false

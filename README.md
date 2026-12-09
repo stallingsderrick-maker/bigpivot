@@ -14,6 +14,23 @@ UPrep, Continental Management and commercial buyers, matched only with contracto
 To share the running site with someone else, right-click port 3000 in the **Ports** tab → **Port Visibility → Public**, then send them the URL.
 Stop the codespace when you're done (github.com/codespaces) to save your free hours.
 
+## Permanent demo website (Render, free)
+
+A always-available demo address (e.g. `https://bigpivot-demo.onrender.com`) — no codespace needed.
+
+1. Create a free account at **render.com** (sign up with GitHub).
+2. Click **New → Blueprint**, connect GitHub, pick **stallingsderrick-maker/bigpivot**, and choose branch **`claude/bigpivot-mvp`**.
+3. Render reads `render.yaml` and asks for:
+   - `SUPER_ADMIN_PASSWORD` and `OPS_DIRECTOR_PASSWORD` — pick real passwords for Derrick and Regina
+   - `ANTHROPIC_API_KEY` — optional (full Claude AI for the Co-Pilot)
+4. Click **Apply**. The first build takes ~5–8 minutes; then your link appears at the top of the service page.
+
+Good to know (free plan):
+- It sleeps after ~15 minutes without visitors; the next visit takes about a minute to wake up.
+- Demo data resets to the clean Detroit sample data whenever it restarts or redeploys.
+- Every push to `claude/bigpivot-mvp` redeploys automatically.
+- A gold **DEMO** banner shows on every page (set `DEMO_MODE=false` only for a real launch).
+
 ## Run on your own computer
 
 Requires Node.js 20+.

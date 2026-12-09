@@ -11,7 +11,8 @@
     "db:reset": "prisma db push && tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "predev": "prisma generate && tsx scripts/ensure-db.ts",
-    "prebuild": "prisma generate && tsx scripts/ensure-db.ts"
+    "prebuild": "prisma generate && tsx scripts/ensure-db.ts",
+    "start:demo": "tsx scripts/ensure-db.ts && next start"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

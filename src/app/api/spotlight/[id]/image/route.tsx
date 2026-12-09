@@ -27,7 +27,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
         <div style={{ display: "flex", flexDirection: "column", padding: "18px 48px", flex: 1 }}>
           <div style={{ display: "flex", fontSize: 44, fontWeight: 800, lineHeight: 1.1 }}>{sp.title}</div>
           <div style={{ display: "flex", fontSize: 26, marginTop: 10, color: "#BFDBFE" }}>{sp.contractor.dbaName ?? sp.contractor.legalName} · {sp.neighborhood}, Detroit {sp.zipCode}</div>
-          <div style={{ display: "flex", fontSize: 26, marginTop: 10, color: "#FDE68A" }}>{"★".repeat(sp.rating)} “{sp.review.slice(0, 90)}”</div>
+          <div style={{ display: "flex", fontSize: 26, marginTop: 10, color: "#FDE68A" }}>{`${sp.rating}-star review: "${sp.review.slice(0, 90)}"`}</div>
           <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
             {["No Jack Legs Verified", ...badges].map((b) => (
               <div key={b} style={{ display: "flex", background: "#F59E0B", color: "#0F172A", fontSize: 20, fontWeight: 800, padding: "6px 14px", borderRadius: 999 }}>{b}</div>

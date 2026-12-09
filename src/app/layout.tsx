@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { DemoRoleBar } from "@/components/DemoRoleBar";
+import { DemoBanner } from "@/components/DemoBanner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Suspense } from "react";
 import { ArchitectDrawer } from "@/components/architect/ArchitectDrawer";
@@ -28,6 +29,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en" className={theme === "dark" ? "dark" : ""}>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
+        <DemoBanner />
         <DemoRoleBar role={role} />
         <SiteHeader role={role} theme={theme} />
         <main>{children}</main>
