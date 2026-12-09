@@ -63,7 +63,7 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 ## Roles & silent feature flags
 | Role | Login | Sees |
 |---|---|---|
-| `SUPER_ADMIN` (Derrick) | `/login` → signed `bp_session` | `/admin` (same "Admin Dashboard") **plus** the private Architect drawer (bottom-right, `Ctrl+Shift+D`) |
+| `SUPER_ADMIN` (Derrick) | `/login` → signed `bp_session` | `/admin` (same "Admin Dashboard") **plus** the private Architect drawer (bottom-right, `Ctrl + .`) |
 | `OPS_DIRECTOR` (Regina, shown as "Admin") | `/login` — **disabled until Derrick flips "Regina's admin access"** (`src/lib/access.ts`) | `/admin`: Compliance Queue, Verified Roster, Bid Digest, Workshop — plus any module Derrick has rolled out |
 | `CONTRACTOR`, `BUYER_MUNICIPAL`, `PUBLIC` | Demo role bar (`bp_role`) | `/contractor`, `/buyer`, public pages |
 

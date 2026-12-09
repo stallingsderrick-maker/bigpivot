@@ -31,7 +31,8 @@ export function ArchitectDrawer({ badge }: { badge: number }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.shiftKey && (e.key === "D" || e.key === "d")) { e.preventDefault(); setOpen((o) => !o); }
+      // Ctrl + . (Cmd + . on Mac). Not used by Chrome, Edge, Firefox or Safari.
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "." || e.code === "Period")) { e.preventDefault(); setOpen((o) => !o); }
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
@@ -43,7 +44,7 @@ export function ArchitectDrawer({ badge }: { badge: number }) {
     <>
       <button
         onClick={() => setOpen((o) => !o)}
-        title="Architect (Ctrl+Shift+D)"
+        title="Architect (Ctrl + .)"
         aria-label="Open Architect drawer"
         className="fixed bottom-5 right-5 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-gold-bright shadow-xl ring-2 ring-gold-bright/40 transition hover:scale-105"
       >
@@ -65,7 +66,7 @@ export function ArchitectDrawer({ badge }: { badge: number }) {
             <div className="flex items-center justify-between bg-navy px-4 py-2.5 text-white">
               <div>
                 <div className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-gold-bright" /> Architect · {current.label}</div>
-                <div className="text-[10px] text-blue-200">Private to Derrick · Ctrl+Shift+D</div>
+                <div className="text-[10px] text-blue-200">Private to Derrick · Ctrl + .</div>
               </div>
               <div className="flex gap-1">
                 <button onClick={() => setWide((w) => !w)} className="rounded-md bg-white/10 p-1.5 hover:bg-white/20" aria-label={wide ? "Shrink" : "Expand"}>{wide ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
