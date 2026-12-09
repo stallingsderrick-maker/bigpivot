@@ -27,9 +27,17 @@ const FUNDING = [
 ];
 const STEPS = ["Trade", "Building", "The work", "Funding & timing", "Review & publish"];
 
-export function ScopeWizard({ tasks, ai }: { tasks: Record<string, Task[]>; ai: boolean }) {
-  const [step, setStep] = useState(0);
-  const [a, setA] = useState<ScopeAnswers>({ trade: "", buildingType: "PUBLIC_HOUSING", zipCode: "", taskKey: "", quantity: 1, details: "", fundingSource: "HUD_CAPITAL_FUND", timeline: "", occupied: true });
+type Prefill = { trade: string; taskKey: string; details: string; buildingType?: string };
+const BUILDING_KEYS = ["MUNICIPAL", "PUBLIC_HOUSING", "SCHOOL", "COMMERCIAL", "RESIDENTIAL"] as const;
+
+export function ScopeWizard({ tasks, ai, prefill }: { tasks: Record<string, Task[]>; ai: boolean; prefill?: Prefill }) {
+  const [step, setStep] = useState(prefill ? 1 : 0);
+  const pb = BUILDING_KEYS.find((b) => b === prefill?.buildingType);
+  const [a, setA] = useState<ScopeAnswers>(
+    prefill
+      ? { trade: prefill.trade, buildingType: pb ?? "RESIDENTIAL", zipCode: "", taskKey: tasks[prefill.trade]?.some((t) => t.key === prefill.taskKey) ? prefill.taskKey : tasks[prefill.trade]?.[0]?.key ?? "", quantity: 1, details: prefill.details, fundingSource: "PRIVATE", timeline: "", occupied: false }
+      : { trade: "", buildingType: "PUBLIC_HOUSING", zipCode: "", taskKey: "", quantity: 1, details: "", fundingSource: "HUD_CAPITAL_FUND", timeline: "", occupied: true },
+  );
   const [est, setEst] = useState<Est | null>(null);
   const [edits, setEdits] = useState({ title: "", description: "", budgetMin: 0, budgetMax: 0 });
   const [done, setDone] = useState<{ id: string; dispatched: number; midpoint: number } | null>(null);

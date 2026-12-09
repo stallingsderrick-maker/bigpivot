@@ -44,11 +44,14 @@ export const TASKS: Record<string, Task[]> = {
     { key: "mow", label: "Mowing & grounds visit", unit: "acre-visit", low: 60, high: 120 },
     { key: "snow", label: "Seasonal snow & ice contract", unit: "lot / season", low: 4000, high: 12000 },
     { key: "tree", label: "Tree trimming / removal", unit: "tree", low: 400, high: 1200 },
+    { key: "cleanup", label: "Debris / trash cleanup & haul-away", unit: "load", low: 300, high: 900 },
   ],
   "Commercial Alteration": [
     { key: "adadoor", label: "ADA automatic door operator", unit: "door", low: 6000, high: 11000 },
     { key: "adarestroom", label: "ADA restroom renovation", unit: "restroom", low: 25000, high: 60000 },
     { key: "ti", label: "Interior tenant improvement", unit: "sq ft", low: 60, high: 140 },
+    { key: "exterior", label: "Exterior repairs (porch, steps, siding, paint)", unit: "repair package", low: 1500, high: 6000 },
+    { key: "boardup", label: "Board up / secure openings", unit: "opening", low: 150, high: 400 },
   ],
   "Low-Voltage/Security": [
     { key: "access", label: "Access-control door (fob reader)", unit: "door", low: 2500, high: 5000 },

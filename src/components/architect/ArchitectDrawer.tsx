@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, Award, Bot, DollarSign, FileText, Gavel, Landmark, Maximize2, Minimize2, Radar, Scale, Settings2, Telescope, ToggleRight, Users, X, Zap, Sparkles } from "lucide-react";
+import { Activity, Award, Bot, DollarSign, FileText, Gavel, Landmark, Maximize2, Minimize2, Radar, Scale, Settings2, Telescope, ToggleRight, Users, X, Zap, Sparkles, MessageSquareHeart } from "lucide-react";
 import type { ModuleKey } from "@/lib/rollouts";
 import { ModuleView } from "@/components/modules/ModuleView";
 import { RolloutsPanel } from "@/components/modules/RolloutsPanel";
@@ -19,8 +19,9 @@ const TABS: { k: Tab; label: string; icon: typeof Bot }[] = [
   { k: "escrow", label: "Escrow Monitor", icon: Landmark },
   { k: "pricing", label: "Pricing & Fees", icon: Settings2 },
   { k: "audit", label: "Audit & Message Log", icon: FileText },
+  { k: "feedback", label: "Visitor Feedback", icon: MessageSquareHeart },
   { k: "watchdog", label: "Fail-Safe Watchdog", icon: Activity },
-  { k: "rollouts", label: "Feature Rollout Switches", icon: ToggleRight },
+  { k: "rollouts", label: "Switches: Site Features & Rollouts", icon: ToggleRight },
 ];
 
 // Derrick's private Architect drawer. Rendered only for SUPER_ADMIN (never in Regina's DOM).

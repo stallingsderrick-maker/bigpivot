@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getSiteFeatures } from "@/lib/sitefeatures";
 import { Explainer } from "@/components/easy/EasyMode";
 import {
   ArrowRight, BadgeCheck, Building2, FileCheck2, Landmark, Lock, School, ShieldCheck, Users, Wallet, CalendarDays, Snowflake, Sun, Leaf, Flower2,
@@ -27,6 +28,7 @@ export default async function Home() {
   ]);
   const si = currentSeasonIndex();
   const fees = await getFeeSettings();
+  const { blight } = await getSiteFeatures();
 
   return (
     <div>
@@ -82,6 +84,7 @@ export default async function Home() {
               ))}
             </div>
             <Link href="/buyer/jobs/new" className="btn-primary mt-4 w-full">Post a Scope — Free</Link>
+            {blight && <Link href="/fix-blight-ticket" className="mt-3 block text-center text-sm font-semibold text-brand hover:underline">Detroit homeowner with a blight ticket? Get it fixed →</Link>}
           </div>
         </div>
       </section>

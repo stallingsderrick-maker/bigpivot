@@ -637,3 +637,28 @@ export async function setSiteDefaultLook(scheme: string, format: string) {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+// ---------------------------------------------------------------- site feature switches + visitor feedback
+export async function setSiteFeature(feature: string, enabled: boolean) {
+  await requireRole("SUPER_ADMIN");
+  const { isSiteFeature, setSiteFeatureFlag } = await import("@/lib/sitefeatures");
+  if (!isSiteFeature(feature)) return { ok: false, error: "Unknown feature." };
+  await setSiteFeatureFlag(feature, enabled);
+  await audit("Derrick", enabled ? "site_feature.on" : "site_feature.off", "FeatureRollout", feature);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function submitVisitorFeedback(input: { pagePath: string; found: string; ease?: number; useful?: number; lookingFor?: string; comment?: string }) {
+  const { getSiteFeatures } = await import("@/lib/sitefeatures");
+  if (!(await getSiteFeatures()).feedback && (await getRole()) !== "SUPER_ADMIN") return { ok: false };
+  if (!["YES", "PARTIAL", "NO"].includes(input.found)) return { ok: false };
+  const score = (n?: number) => (typeof n === "number" && n >= 1 && n <= 5 ? Math.round(n) : null);
+  await prisma.visitorFeedback.create({
+    data: {
+      pagePath: (input.pagePath || "/").slice(0, 200), found: input.found, ease: score(input.ease), useful: score(input.useful),
+      lookingFor: (input.lookingFor ?? "").slice(0, 100), comment: (input.comment ?? "").slice(0, 1000),
+    },
+  });
+  return { ok: true };
+}

@@ -34,6 +34,8 @@ pre-vetted Detroit/Michigan skilled trades with:
 
 Tailwind tokens live in `src/app/globals.css` (`bg-card`, `text-navy`, `bg-brand`, `text-gold`, `bg-gold-bright`) as CSS variables. Ten alternate schemes and three reading formats (comfortable / compact / large) live in `src/lib/looks.ts`; admins cycle them with the floating 🎨 / Aa buttons (`src/components/LookSwitcher.tsx`, cookies `bp_scheme`/`bp_format`), and Derrick can save the site default (`SystemStatus` `site.look`). Always use the tokens — never hard-code brand hex values in components.
 
+Site Features (public on/off switches, Derrick only, Architect → "Switches" tab): `src/lib/sitefeatures.ts` (`FeatureRollout` keys `site.*`). `feedback` = "Was this page helpful?" box on every public page (`src/components/feedback/VisitorFeedback.tsx`, `VisitorFeedback` table, results in module `feedback`). `blight` = `/fix-blight-ticket` (off by default; 404 for others when off, preview for Derrick). Blight content must stay in our own words with links to the City's official pages — never copy detroitmi.gov text.
+
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 
 ## "No Jack Legs" Hard Quality Gate

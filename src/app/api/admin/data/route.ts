@@ -8,6 +8,8 @@ import { grantScorecard, METRIC_LABELS } from "@/lib/grants";
 import { PULSES, previewPulse } from "@/lib/pulses";
 import { getSettings, SETTING_DEFS } from "@/lib/settings";
 import { reginaEnabled } from "@/lib/access";
+import { getSiteFeatures, SITE_FEATURES, SITE_FEATURE_KEYS } from "@/lib/sitefeatures";
+import { feedbackSummary } from "@/lib/visitorfeedback";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,8 @@ export async function GET(req: Request) {
   if (key === "rollouts") {
     if (role !== "SUPER_ADMIN") return new Response("Not found", { status: 404 });
     const r = await getRollouts();
-    return Response.json({ reginaAccess: await reginaEnabled(), modules: MODULE_KEYS.map((k) => ({ key: k, ...MODULES[k], enabled: r[k] })) });
+    const sf = await getSiteFeatures();
+    return Response.json({ reginaAccess: await reginaEnabled(), siteFeatures: SITE_FEATURE_KEYS.map((k) => ({ key: k, label: SITE_FEATURES[k].label, blurb: SITE_FEATURES[k].blurb, enabled: sf[k] })), modules: MODULE_KEYS.map((k) => ({ key: k, ...MODULES[k], enabled: r[k] })) });
   }
   if (!isModuleKey(key) || !(await canUseModule(role, key))) return new Response("Not found", { status: 404 });
 
@@ -66,6 +69,8 @@ export async function GET(req: Request) {
         })),
       });
     }
+    case "feedback":
+      return Response.json(await feedbackSummary());
     case "copilot":
       return Response.json({ ok: true });
   }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, Eye, HardHat, KeyRound, Map } from "lucide-react";
 import { getRole, isAdmin } from "@/lib/role";
+import { getSiteFeatures } from "@/lib/sitefeatures";
 
 export const metadata = { title: "Site Map · Big Pivot" };
 
@@ -46,12 +47,14 @@ const ADMIN: Item[] = [
 
 export default async function SiteMap() {
   const admin = isAdmin(await getRole());
+  const { blight } = await getSiteFeatures();
+  const groups = GROUPS.map((g) => g.key === "buyers" && blight ? { ...g, items: [...g.items, { href: "/fix-blight-ticket", t: "Fix My Blight Ticket", d: "Turn a Detroit blight ticket into a repair job with verified pros and photo proof." }] } : g);
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="section-title flex items-center gap-2"><Map className="h-7 w-7 text-gold" /> Site Map</h1>
       <p className="mt-1 text-slate-600">Every page on Big Pivot and what it&apos;s for. Not sure where to start? Try <Link href="/how-it-works" className="font-semibold text-brand underline">How It Works</Link>.</p>
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
-        {GROUPS.map((g) => (
+        {groups.map((g) => (
           <section key={g.key} className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="flex items-center gap-2 text-lg font-bold text-navy"><g.icon className="h-5 w-5 text-brand" /> {g.title}</h2>
             <p className="text-xs text-slate-500">{g.who}</p>

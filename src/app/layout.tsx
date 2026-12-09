@@ -9,6 +9,8 @@ import { Suspense } from "react";
 import { ArchitectLoader } from "@/components/architect/ArchitectLoader";
 import { CommentsButton } from "@/components/comments/CommentsButton";
 import { LookSwitcher } from "@/components/LookSwitcher";
+import { VisitorFeedback } from "@/components/feedback/VisitorFeedback";
+import { getSiteFeatures } from "@/lib/sitefeatures";
 import { EasyModeProvider, EasyPrompt } from "@/components/easy/EasyMode";
 import Link from "next/link";
 import { isFormat, isScheme, schemeCss } from "@/lib/looks";
@@ -38,6 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const scheme = isScheme(cScheme) ? cScheme : siteScheme;
   const format = isFormat(cFormat) ? cFormat : siteFormat;
   const easyCookie = jar.get("bp_easy")?.value;
+  const features = await getSiteFeatures();
   // Architect badge (Derrick only): radar alerts, workflow bottlenecks and confirmations waiting
   const badge = role === "SUPER_ADMIN"
     ? (await radarItems()).filter((i) => i.severity !== "info" || i.category === "Workflow").length + (await prisma.changeRequest.count({ where: { status: "PROPOSED" } }))
@@ -52,6 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SiteHeader role={role} theme={theme} />
         <EasyPrompt undecided={!easyCookie} />
         <main>{children}</main>
+        {(features.feedback || role === "SUPER_ADMIN") && <VisitorFeedback preview={!features.feedback} />}
         <footer className="mt-20 border-t border-slate-200 bg-card">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:justify-between">
             <p>© 2026 Big Pivot / Sedart Trades Marketplace · Detroit, Michigan · <Link href="/sitemap" className="underline">Site map</Link> · <Link href="/how-it-works" className="underline">How it works</Link></p>

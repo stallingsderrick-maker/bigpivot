@@ -93,6 +93,7 @@ export function BidPacketPdf({ target, ref, title, c, checks, refs, subs }: {
         <Text style={s.h}>Submission checklist</Text>
         <Text>☐ Register / sign in on the {target} supplier portal (Big Pivot never stores portal passwords)</Text>
         <Text>☐ Attach this packet and the issued ACORD 25 naming {target}</Text>
+        <Text>☐ City of Detroit contracts: confirm you have a Blight Clearance (no unpaid blight tickets) from the Department of Appeals and Hearings</Text>
         <Text>☐ Complete the agency&apos;s bid form and pricing schedule</Text>
         <Text>☐ Submit before the posted close date and keep the confirmation receipt</Text>
         {foot}

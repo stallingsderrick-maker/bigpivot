@@ -15,6 +15,7 @@ export const MODULES = {
   escrow: { label: "Escrow Monitor", blurb: "Every escrow transaction with manual complete / release overrides." },
   audit: { label: "Audit & Message Log", blurb: "Everything that happened plus the email / SMS dispatch log." },
   pricing: { label: "Pricing & Fee Settings", blurb: "Live escrow fees, thresholds, inspection days and subscription prices." },
+  feedback: { label: "Visitor Feedback Results", blurb: "What visitors say in the \"Was this page helpful?\" box: per-page scores and recent comments." },
   watchdog: { label: "Fail-Safe Watchdog", blurb: "Database, automation engine, bid feed and integrations health." },
 } as const;
 

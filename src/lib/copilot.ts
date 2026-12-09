@@ -53,7 +53,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   { name: "list_alerts", description: "Money & Risk Radar: expiring insurance, coverage gaps on open RFPs, stalled onboarding, disputes, fees about to release, trials ending.", input_schema: { type: "object", properties: {} } },
   {
     name: "query_records",
-    description: "Look up records. entity: contractors | pending_contractors | jobs | bids | escrows | disputes | references | workshop | notifications | audit_log | bid_digest | change_requests | past_conversations | comments. Optional text filter.",
+    description: "Look up records. entity: contractors | pending_contractors | jobs | bids | escrows | disputes | references | workshop | notifications | audit_log | bid_digest | change_requests | past_conversations | comments | visitor_feedback. Optional text filter.",
     input_schema: { type: "object", properties: { entity: { type: "string" }, filter: { type: "string" }, limit: { type: "integer" } }, required: ["entity"] },
   },
   { name: "competitor_radar", description: "Briefing on competitors (Thumbtack, Angi, Housing Agency Marketplace), procurement rule changes and growth ideas.", input_schema: { type: "object", properties: {} } },
@@ -228,6 +228,8 @@ async function queryRecords(entity: string, filter: string, limit: number, threa
       return prisma.changeRequest.findMany({ where: threadId.startsWith("regina") ? { createdBy: "Regina" } : {}, orderBy: { createdAt: "desc" }, take: limit });
     case "comments":
       return prisma.feedback.findMany({ where: f ? { OR: [{ body: f }, { pagePath: f }] } : {}, orderBy: { createdAt: "desc" }, take: limit });
+    case "visitor_feedback":
+      return prisma.visitorFeedback.findMany({ where: f ? { OR: [{ comment: f }, { pagePath: f }, { lookingFor: f }] } : {}, orderBy: { createdAt: "desc" }, take: limit });
     case "past_conversations":
       return prisma.copilotMessage.findMany({
         where: { threadId: threadId.startsWith("regina") ? { not: threadId, startsWith: "regina" } : { not: threadId }, displayText: f ?? { not: "" } },

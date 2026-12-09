@@ -356,3 +356,15 @@ model Feedback {
   changeRequestId String?
   createdAt       DateTime @default(now())
 }
+
+// Anonymous "Was this page helpful?" answers from visitors
+model VisitorFeedback {
+  id         String   @id @default(cuid())
+  pagePath   String
+  found      String // YES | PARTIAL | NO
+  ease       Int? // 1 (very difficult) .. 5 (very easy)
+  useful     Int? // 1 (not useful) .. 5 (very useful)
+  lookingFor String   @default("")
+  comment    String   @default("")
+  createdAt  DateTime @default(now())
+}
