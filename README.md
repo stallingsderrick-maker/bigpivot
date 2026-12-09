@@ -16,20 +16,15 @@ Stop the codespace when you're done (github.com/codespaces) to save your free ho
 
 ## Permanent demo website (Render, free)
 
-A always-available demo address (e.g. `https://bigpivot-demo.onrender.com`) — no codespace needed.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/stallingsderrick-maker/bigpivot/tree/claude/bigpivot-mvp)
 
-1. Create a free account at **render.com** (sign up with GitHub).
-2. Click **New → Blueprint**, connect GitHub, pick **stallingsderrick-maker/bigpivot**, and choose branch **`claude/bigpivot-mvp`**.
-3. Render reads `render.yaml` and asks for:
-   - `SUPER_ADMIN_PASSWORD` and `OPS_DIRECTOR_PASSWORD` — pick real passwords for Derrick and Regina
-   - `ANTHROPIC_API_KEY` — optional (full Claude AI for the Co-Pilot)
-4. Click **Apply**. The first build takes ~5–8 minutes; then your link appears at the top of the service page.
+1. Click the button and sign in to Render with GitHub (first time only: allow access to the `bigpivot` repo).
+2. Type a password for Derrick and one for Regina. Leave the AI key blank unless you have one.
+3. Click **Apply**. In ~5–8 minutes your permanent link (e.g. `https://bigpivot-demo.onrender.com`) appears at the top of the page.
 
-Good to know (free plan):
-- It sleeps after ~15 minutes without visitors; the next visit takes about a minute to wake up.
-- Demo data resets to the clean Detroit sample data whenever it restarts or redeploys.
-- Every push to `claude/bigpivot-mvp` redeploys automatically.
-- A gold **DEMO** banner shows on every page (set `DEMO_MODE=false` only for a real launch).
+Everything else is automatic: the repo, branch, build, start command, health check, session secret and demo data are pre-set in `render.yaml`, and every push to `claude/bigpivot-mvp` redeploys the site.
+
+Good to know (free plan): it sleeps after ~15 minutes without visitors (the next visit takes about a minute to wake), and demo data resets to the clean Detroit sample data on each restart. A gold **DEMO** banner shows on every page.
 
 ## Run on your own computer
 
