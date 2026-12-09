@@ -1,4 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { ensureSecretEnv } from "./secrets";
+
+ensureSecretEnv();
 
 export const MODEL = "claude-opus-5-5";
 

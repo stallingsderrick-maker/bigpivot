@@ -1,12 +1,14 @@
 import { prisma } from "./prisma";
 import { getStatus } from "./status";
 import { notify } from "./notify";
+import { ensureSecretEnv } from "./secrets";
 import type { FeedStatus } from "./bidfeed";
 import type { AutomationReport } from "./automations";
 
 export type Check = { name: string; ok: boolean; detail: string };
 
 export async function healthReport() {
+  ensureSecretEnv();
   const checks: Check[] = [];
   const t0 = Date.now();
   try {

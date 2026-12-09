@@ -1,6 +1,8 @@
 // Code-change handoff: opens a pull request on the repo with the change spec, then comments
 // "@claude …" so the Claude GitHub workflow (.github/workflows/claude.yml) implements it on that branch.
 // Without GITHUB_TOKEN it returns a simulated PR preview instead.
+import { ensureSecretEnv } from "./secrets";
+
 const repo = () => process.env.GITHUB_REPO || "stallingsderrick-maker/bigpivot";
 
 async function gh(path: string, init: RequestInit = {}) {
@@ -21,6 +23,7 @@ export async function openChangePullRequest(id: string, title: string, spec: str
   const file = `change-requests/${id}.md`;
   const prTitle = `[Co-Pilot] ${title}`;
   const body = `${spec}\n\n---\nRequested from the Big Pivot Architect Co-Pilot and approved by Derrick.\nClaude will implement this on \`${branch}\`. Review the diff, then merge when you're happy.`;
+  ensureSecretEnv();
   if (!process.env.GITHUB_TOKEN) return { url: "", branch, simulated: true, title: prTitle, body, file };
 
   const meta = (await gh("")) as { default_branch: string };
