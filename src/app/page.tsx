@@ -44,6 +44,7 @@ export default async function Home() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/contractors" className="btn-primary px-6 py-3 text-base">Find Verified Contractors <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/contractor/onboarding" className="btn-secondary px-6 py-3 text-base">I&apos;m a Contractor — Get Verified</Link>
+              <Link href="/overview" className="self-center text-sm font-semibold text-brand underline-offset-4 hover:underline">See it all on one screen →</Link>
             </div>
             <div className="mt-10 grid max-w-lg grid-cols-3 gap-4">
               {[

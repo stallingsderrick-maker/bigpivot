@@ -7,6 +7,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Admin Dashboard" },
+  { href: "/overview", label: "At a Glance" },
   { href: "/contractors", label: "Directory" },
   { href: "/bids", label: "Bid Board" },
   { href: "/workshop/checkin", label: "Workshop Check-In" },
@@ -15,6 +16,7 @@ const ADMIN_NAV = [
 
 const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   PUBLIC: [
+    { href: "/overview", label: "At a Glance" },
     { href: "/contractors", label: "Find Contractors" },
     { href: "/bids", label: "Bid Board" },
     { href: "/showcase", label: "Showcase" },

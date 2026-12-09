@@ -23,7 +23,9 @@ pre-vetted Detroit/Michigan skilled trades with:
 | Gold (deep) | `#D97706` | Compliance / verified badges |
 | Gold (bright) | `#F59E0B` | Badge highlights, ratings |
 
-Tailwind tokens live in `src/app/globals.css` (`bg-card`, `text-navy`, `bg-brand`, `text-gold`, `bg-gold-bright`).
+Tailwind tokens live in `src/app/globals.css` (`bg-card`, `text-navy`, `bg-brand`, `text-gold`, `bg-gold-bright`) as CSS variables. Ten alternate schemes and three reading formats (comfortable / compact / large) live in `src/lib/looks.ts`; admins cycle them with the floating 🎨 / Aa buttons (`src/components/LookSwitcher.tsx`, cookies `bp_scheme`/`bp_format`), and Derrick can save the site default (`SystemStatus` `site.look`). Always use the tokens — never hard-code brand hex values in components.
+
+`/overview` is the one-screen "At a Glance" summary.
 
 ## "No Jack Legs" Hard Quality Gate
 A contractor **cannot appear in public search or bid on municipal scopes** until `verificationStatus === "VERIFIED"`,

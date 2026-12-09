@@ -8,6 +8,9 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Suspense } from "react";
 import { ArchitectLoader } from "@/components/architect/ArchitectLoader";
 import { CommentsButton } from "@/components/comments/CommentsButton";
+import { LookSwitcher } from "@/components/LookSwitcher";
+import { isFormat, isScheme, schemeCss } from "@/lib/looks";
+import { getStatus } from "@/lib/status";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { radarItems } from "@/lib/radar";
@@ -22,13 +25,23 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const role = await getRole();
-  const theme = (await cookies()).get("bp_theme")?.value === "dark" ? "dark" : "light";
+  const jar = await cookies();
+  const theme = jar.get("bp_theme")?.value === "dark" ? "dark" : "light";
+  // Look & feel: the viewer's own pick (cookie) or the site default Derrick chose
+  const siteLook = (await getStatus<{ scheme: string; format: string }>("site.look").catch(() => null))?.value;
+  const siteScheme = isScheme(siteLook?.scheme) ? siteLook.scheme : "civic";
+  const siteFormat = isFormat(siteLook?.format) ? siteLook.format : "comfortable";
+  const cScheme = jar.get("bp_scheme")?.value;
+  const cFormat = jar.get("bp_format")?.value;
+  const scheme = isScheme(cScheme) ? cScheme : siteScheme;
+  const format = isFormat(cFormat) ? cFormat : siteFormat;
   // Architect badge (Derrick only): radar alerts, workflow bottlenecks and confirmations waiting
   const badge = role === "SUPER_ADMIN"
     ? (await radarItems()).filter((i) => i.severity !== "info" || i.category === "Workflow").length + (await prisma.changeRequest.count({ where: { status: "PROPOSED" } }))
     : 0;
   return (
-    <html lang="en" className={theme === "dark" ? "dark" : ""}>
+    <html lang="en" className={theme === "dark" ? "dark" : ""} data-scheme={scheme} data-format={format}>
+      <head><style>{schemeCss}</style></head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
         <DemoBanner />
         <DemoRoleBar role={role} signedInAs={role === "SUPER_ADMIN" ? "Derrick (Admin)" : role === "OPS_DIRECTOR" ? "Regina (Admin)" : undefined} />
@@ -40,6 +53,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>
           </div>
         </footer>
+        {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <LookSwitcher scheme={scheme} format={format} siteScheme={siteScheme} siteFormat={siteFormat} canSetDefault={role === "SUPER_ADMIN"} />}
         {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <CommentsButton canMakeRequests={role === "SUPER_ADMIN"} />}
         {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectLoader badge={badge} /></Suspense>}
       </body>

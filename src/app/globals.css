@@ -3,15 +3,23 @@
 @theme inline {
   --color-background: #ffffff;
   --color-foreground: #0f172a;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Brand colors are CSS variables so the look & feel switcher can swap whole schemes (src/lib/looks.ts) */
+@theme {
   --color-card: #f8fafc;
   --color-navy: #1e3a8a;
   --color-brand: #2563eb;
   --color-brand-dark: #1d4ed8;
   --color-gold: #d97706;
   --color-gold-bright: #f59e0b;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
+
+/* Reading formats: everything is sized in rem, so the root size scales the whole site */
+html[data-format="compact"] { font-size: 14px; }
+html[data-format="large"] { font-size: 18px; }
 
 body {
   background: #ffffff;

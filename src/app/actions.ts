@@ -625,3 +625,15 @@ export async function commentToChangeRequest(id: string) {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+// ---------------------------------------------------------------- look & feel
+export async function setSiteDefaultLook(scheme: string, format: string) {
+  await requireRole("SUPER_ADMIN");
+  const { isScheme, isFormat } = await import("@/lib/looks");
+  if (!isScheme(scheme) || !isFormat(format)) return { ok: false, error: "Unknown look." };
+  const { setStatus } = await import("@/lib/status");
+  await setStatus("site.look", { scheme, format });
+  await audit("Derrick", "look.default_set", "SystemStatus", "site.look", { scheme, format });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
