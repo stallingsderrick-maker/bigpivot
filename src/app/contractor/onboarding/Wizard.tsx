@@ -50,10 +50,10 @@ const DEMO: OnboardingInput = {
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-export function OnboardingWizard({ referredByToken }: { referredByToken?: string }) {
+export function OnboardingWizard({ referredByToken, promo }: { referredByToken?: string; promo?: string }) {
   const [step, setStep] = useState(0);
   const [now] = useState(() => Date.now());
-  const [f, setF] = useState<OnboardingInput>(INITIAL);
+  const [f, setF] = useState<OnboardingInput>({ ...INITIAL, promoCode: promo ?? "" });
   const [pending, start] = useTransition();
   const [done, setDone] = useState<Awaited<ReturnType<typeof submitOnboarding>> | null>(null);
   const set = <K extends keyof OnboardingInput>(k: K, v: OnboardingInput[K]) => setF((p) => ({ ...p, [k]: v }));

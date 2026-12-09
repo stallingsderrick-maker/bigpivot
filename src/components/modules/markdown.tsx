@@ -4,7 +4,7 @@ const inline = (s: string) =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>")
-    .replace(/_(.+?)_/g, "<em>$1</em>")
+    .replace(/(^|\s)_([^_]+?)_(?=\s|$|[.,!?)])/g, "$1<em>$2</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a class="text-brand underline" href="$2">$1</a>');
 

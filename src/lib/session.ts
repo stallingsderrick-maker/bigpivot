@@ -6,8 +6,8 @@ export const SESSION_COOKIE = "bp_session";
 const DEFAULT_SECRET = "bigpivot-demo-secret-change-me";
 
 export const PRIVILEGED = {
-  SUPER_ADMIN: { name: "Derrick", title: "Super Admin", envPassword: "SUPER_ADMIN_PASSWORD", defaultPassword: "derrick-demo" },
-  OPS_DIRECTOR: { name: "Regina", title: "Ops Director", envPassword: "OPS_DIRECTOR_PASSWORD", defaultPassword: "regina-demo" },
+  SUPER_ADMIN: { name: "Derrick", title: "Admin", envPassword: "SUPER_ADMIN_PASSWORD", defaultPassword: "derrick-demo" },
+  OPS_DIRECTOR: { name: "Regina", title: "Admin", envPassword: "OPS_DIRECTOR_PASSWORD", defaultPassword: "regina-demo" },
 } as const;
 export type PrivilegedRole = keyof typeof PRIVILEGED;
 

@@ -4,7 +4,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { DemoRoleBar } from "@/components/DemoRoleBar";
 import { SiteHeader } from "@/components/SiteHeader";
-import { CopilotDrawer } from "@/components/copilot/CopilotDrawer";
+import { Suspense } from "react";
+import { ArchitectDrawer } from "@/components/architect/ArchitectDrawer";
+import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { radarItems } from "@/lib/radar";
 
@@ -19,7 +21,10 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const role = await getRole();
   const theme = (await cookies()).get("bp_theme")?.value === "dark" ? "dark" : "light";
-  const radarCount = role === "SUPER_ADMIN" ? (await radarItems()).filter((i) => i.severity !== "info").length : 0;
+  // Architect badge (Derrick only): radar alerts, workflow bottlenecks and confirmations waiting
+  const badge = role === "SUPER_ADMIN"
+    ? (await radarItems()).filter((i) => i.severity !== "info" || i.category === "Workflow").length + (await prisma.changeRequest.count({ where: { status: "PROPOSED" } }))
+    : 0;
   return (
     <html lang="en" className={theme === "dark" ? "dark" : ""}>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
@@ -32,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>
           </div>
         </footer>
-        {role === "SUPER_ADMIN" && <CopilotDrawer radarCount={radarCount} />}
+        {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectDrawer badge={badge} /></Suspense>}
       </body>
     </html>
   );

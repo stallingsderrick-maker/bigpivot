@@ -107,6 +107,7 @@ export default async function BuyerDashboard() {
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-lg bg-card p-3"><div className="text-xs text-slate-500">Paid through escrow</div><div className="text-xl font-extrabold text-navy">{usd(spent)}</div></div>
         <div className="rounded-lg bg-card p-3"><div className="text-xs text-slate-500">Jobs completed</div><div className="text-xl font-extrabold text-navy">{escrows.filter((e) => e.status === "RELEASED").length}</div></div>
+        {buyer.escrowCredit > 0 && <div className="col-span-2 rounded-lg bg-amber-50 p-3 text-xs text-slate-700">🎁 <b>${buyer.escrowCredit} First-Scope Escrow Credit</b> applies automatically to your next deposit.</div>}
         <p className="col-span-2 text-xs text-slate-500">Every contractor you hire here is LLC/Corp, LARA-licensed, $1M+ insured and W-9 current.</p>
       </div>
     ),

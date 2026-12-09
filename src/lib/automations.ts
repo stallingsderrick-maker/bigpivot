@@ -4,7 +4,9 @@ import { audit } from "./audit";
 import { gateChecks } from "./gate";
 import { getStatus, setStatus } from "./status";
 import { refreshBidFeed } from "./bidfeed";
-import { usd } from "./fees";
+import { usd, PRICING } from "./fees";
+import { moduleOwnerAudience } from "./rollouts";
+import { runScheduledPulses } from "./pulses";
 
 const DAY = 86_400_000;
 
@@ -42,11 +44,11 @@ export async function runAutomations({ force = false } = {}): Promise<Automation
     if (days < 0) {
       await prisma.contractorProfile.update({ where: { id: c.id }, data: { verificationStatus: "PENDING" } });
       await notify({ audience: "CONTRACTOR", contractorId: c.id, kind: "GL_EXPIRED", title: "Listing paused: insurance expired", body: "Your General Liability certificate expired, so your profile is hidden from search until a new ACORD 25 is uploaded.", link: "/contractor/onboarding", channels: ["IN_APP", "EMAIL", "SMS"], dedupeKey: `glexpired:${c.id}:${c.glExpiresAt.toISOString().slice(0, 10)}` });
-      await notify({ audience: "OPS_DIRECTOR", kind: "GL_EXPIRED", title: `${c.legalName} paused (GL expired)`, body: "Moved back to the compliance queue automatically.", link: "/ops", dedupeKey: `glexpired-ops:${c.id}:${c.glExpiresAt.toISOString().slice(0, 10)}` });
+      await notify({ audience: "OPS_DIRECTOR", kind: "GL_EXPIRED", title: `${c.legalName} paused (GL expired)`, body: "Moved back to the compliance queue automatically.", link: "/admin", dedupeKey: `glexpired-ops:${c.id}:${c.glExpiresAt.toISOString().slice(0, 10)}` });
       await audit("automation", "contractor.suspended_gl_expired", "ContractorProfile", c.id);
       actions.push(`Paused ${c.legalName} (GL expired)`);
     } else if (days <= 30) {
-      const n = await notify({ audience: "CONTRACTOR", contractorId: c.id, kind: "GL_EXPIRING", title: `Insurance expires in ${days} days`, body: "Upload your renewed ACORD 25 certificate to stay listed and eligible for municipal bids.", link: "/contractor/onboarding", channels: ["IN_APP", "EMAIL", "SMS"], dedupeKey: `glexp:${c.id}:${c.glExpiresAt.toISOString().slice(0, 10)}` });
+      const n = await notify({ audience: "CONTRACTOR", contractorId: c.id, kind: "GL_EXPIRING", title: `Insurance expires in ${days} days`, body: `Upload your renewed ACORD 25 certificate to stay listed. Too busy? Let us handle it: /checkout/bid-ready?c=${c.id}`, link: "/contractor/onboarding", channels: ["IN_APP", "EMAIL", "SMS"], dedupeKey: `glexp:${c.id}:${c.glExpiresAt.toISOString().slice(0, 10)}` });
       if (n) actions.push(`Sent GL renewal reminder to ${c.legalName}`);
     }
   }
@@ -67,7 +69,7 @@ export async function runAutomations({ force = false } = {}): Promise<Automation
   for (const c of stalled) {
     const missing = gateChecks(c).filter((x) => !x.pass);
     if (!missing.length) continue;
-    const n = await notify({ audience: "CONTRACTOR", contractorId: c.id, kind: "BID_READY_OFFER", title: "Stuck on paperwork? We'll do it for you", body: `You're missing ${missing.length} item(s): ${missing.map((m) => m.label).join("; ")}. Concierge Bid-Ready organizes everything for $1,000.`, link: "/contractor/onboarding", channels: ["IN_APP", "EMAIL"], dedupeKey: `bidready:${c.id}` });
+    const n = await notify({ audience: "CONTRACTOR", contractorId: c.id, kind: "BID_READY_OFFER", title: "Stuck on paperwork? We'll do it for you", body: `You're missing ${missing.length} item(s): ${missing.map((m) => m.label).join("; ")}. 1-click: we organize everything for ${usd(PRICING.conciergeOrganized)}.`, link: `/checkout/bid-ready?c=${c.id}`, channels: ["IN_APP", "EMAIL", "SMS"], dedupeKey: `bidready:${c.id}` });
     if (n) actions.push(`Offered Bid-Ready concierge to ${c.legalName}`);
   }
 
@@ -83,13 +85,8 @@ export async function runAutomations({ force = false } = {}): Promise<Automation
     }
   }
 
-  // 6) 24-hour closing countdown → notify matching verified contractors
-  const closing = await prisma.municipalBidDigest.findMany({ where: { closeDate: { gte: now, lte: new Date(now.getTime() + DAY) } } });
-  for (const d of closing) {
-    for (const c of verified.filter((v) => v.primaryTrade === d.tradeCategory)) {
-      await notify({ audience: "CONTRACTOR", contractorId: c.id, kind: "BID_CLOSING", title: `Closes in < 24 hrs: ${d.negotiationId}`, body: d.title, link: "/bids", channels: ["IN_APP", "SMS"], dedupeKey: `closing:${d.id}:${c.id}` });
-    }
-  }
+  // 6) Energy pulses (Monday bid drop, seasonal wake-up, low-competition nudge, 24-hr closing countdown, leaderboard)
+  actions.push(...(await runScheduledPulses()));
 
   // 7) Trials ending → auto-convert (simulated charge until Stripe is connected)
   const trials = await prisma.contractorProfile.findMany({ where: { subscriptionStatus: "TRIAL", trialEndsAt: { lte: now } } });
@@ -107,7 +104,7 @@ export async function runAutomations({ force = false } = {}): Promise<Automation
     if (!both && !timedOut) continue;
     const summary = buildDisputeSummary(d.reason, d.buyerEvidence, d.contractorEvidence, d.escrow.job.title, d.escrow.totalAmount, timedOut && !both);
     await prisma.dispute.update({ where: { id: d.id }, data: { status: "READY_FOR_REVIEW", summary } });
-    await notify({ audience: "OPS_DIRECTOR", kind: "DISPUTE_READY", title: `Dispute ready for decision: ${d.escrow.job.title}`, body: summary.slice(0, 240), link: "/ops", channels: ["IN_APP", "EMAIL"], dedupeKey: `dispute-ready:${d.id}` });
+    await notify({ audience: await moduleOwnerAudience("disputes"), kind: "DISPUTE_READY", title: `Dispute ready for decision: ${d.escrow.job.title}`, body: summary.slice(0, 240), link: "/admin", channels: ["IN_APP", "EMAIL"], dedupeKey: `dispute-ready:${d.id}` });
     actions.push(`Routed dispute on "${d.escrow.job.title}" to Ops`);
   }
 

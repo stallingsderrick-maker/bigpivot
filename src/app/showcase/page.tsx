@@ -9,7 +9,7 @@ export const metadata = { title: "Completed in Detroit · Big Pivot Showcase" };
 
 export default async function Showcase() {
   const spots = await prisma.spotlight.findMany({
-    where: { published: true, contractor: { verificationStatus: "VERIFIED" } },
+    where: { published: true, rating: { gte: 4 }, contractor: { verificationStatus: "VERIFIED" } },
     include: { contractor: { include: { references: { where: { verified: true }, select: { id: true } } } } },
     orderBy: { createdAt: "desc" },
   });
@@ -30,14 +30,14 @@ export default async function Showcase() {
                 <div className="relative"><img src={sp.afterImage} alt="After" className="h-48 w-full object-cover" /><span className="absolute left-2 top-2 rounded bg-gold-bright px-2 py-0.5 text-xs font-bold text-slate-900">AFTER</span></div>
               </div>
               <div className="p-5">
-                <h2 className="text-lg font-bold text-navy">{sp.title}</h2>
+                <h2 className="text-lg font-bold text-navy"><Link href={`/showcase/${sp.jobId ?? sp.id}`} className="hover:underline">{sp.title}</Link></h2>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
                   <Link href={`/contractors/${sp.contractorId}`} className="font-semibold text-slate-900 hover:underline">{sp.contractor.dbaName ?? sp.contractor.legalName}</Link>
                   <TierBadge tier={t.tier} />
                   <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {sp.neighborhood} · {sp.zipCode}</span>
                 </div>
                 <p className="mt-3 flex gap-1 text-sm italic text-slate-700"><span className="flex shrink-0">{Array.from({ length: sp.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-gold-bright text-gold-bright" />)}</span> &ldquo;{sp.review}&rdquo; <span className="not-italic text-slate-500">— {sp.reviewer}</span></p>
-                <div className="mt-4"><ShareButtons id={sp.id} title={sp.title} /></div>
+                <div className="mt-4"><ShareButtons id={sp.id} slug={sp.jobId ?? sp.id} title={sp.title} /></div>
               </div>
             </article>
           );

@@ -26,6 +26,7 @@ export default async function ContractorProfile({ params }: { params: Promise<{ 
   });
   if (!c) notFound();
   const t = tierFor({ ...c, verifiedReferences: c.references.length });
+  const founding = (await prisma.referral.count({ where: { referrerContractorId: id, kind: "PEER_CONTRACTOR", status: "VERIFIED" } })) >= 3;
   const badges = parseJson<string[]>(c.badgesJson, []);
   // Gate status shown as pass/fail only — underlying EIN/W-9/bank data never leaves the server.
   const checks = gateChecks({ ...c, einMasked: "****", w9OnFile: true, bankNameMatch: true });
@@ -44,7 +45,7 @@ export default async function ContractorProfile({ params }: { params: Promise<{ 
                 {c.legalName.split(" ").slice(0, 2).map((w) => w[0]).join("")}
               </div>
               <div>
-                <span className="flex flex-wrap items-center gap-2"><VerifiedPill /><TierBadge tier={t.tier} fast={t.fastResponder} /><span className="text-xs font-bold text-slate-500">Trust Score {t.score}/100</span></span>
+                <span className="flex flex-wrap items-center gap-2"><VerifiedPill /><TierBadge tier={t.tier} fast={t.fastResponder} />{founding && <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-gold-bright">🏅 Founding Detroit Pro</span>}<span className="text-xs font-bold text-slate-500">Trust Score {t.score}/100</span></span>
                 <h1 className="mt-2 text-3xl font-extrabold text-navy">{c.dbaName ?? c.legalName}</h1>
                 <p className="text-sm text-slate-500">{c.legalName} · {c.entityType.replace("_", " ")} · {c.yearsInBusiness} years in business</p>
                 <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-600">

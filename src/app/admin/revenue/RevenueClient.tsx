@@ -10,7 +10,7 @@ type Fc = { days: number; streams: Record<string, number>; gross: number; costs:
 
 const STREAM_LABEL: Record<string, string> = { subscriptions: "Subscriptions", escrowFees: "Escrow fees", capability: "Capability PDFs", concierge: "Concierge Bid-Ready", factoring: "Factoring referrals" };
 
-export function RevenueClient({ snap, defaults }: { snap: Snap; defaults: Record<string, number> }) {
+export function RevenueClient({ snap, defaults, embedded = false }: { snap: Snap; defaults: Record<string, number>; embedded?: boolean }) {
   const [a, setA] = useState(defaults);
   const [fees, setFees] = useState({ standardFeePct: snap.settings.standardFeePct, largeFeePct: snap.settings.largeFeePct, subscriptionMonthly: snap.settings.subscriptionMonthly });
   const [extra, setExtra] = useState({ contractors: 0, jobs: 0, jobValue: 45000 });
@@ -36,9 +36,9 @@ export function RevenueClient({ snap, defaults }: { snap: Snap; defaults: Record
   const maxGross = Math.max(1, ...all.map((f) => f.gross));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
-      <h1 className="section-title">Revenue & Cash-Flow Forecaster</h1>
-      <p className="text-slate-600">Real earned revenue across all streams, plus live 30/90/365-day projections with the 51% Regina / 49% Derrick split.</p>
+    <div className={embedded ? "" : "mx-auto max-w-7xl px-4 py-10"}>
+      {!embedded && <h1 className="section-title">Revenue & Cash-Flow Forecaster</h1>}
+      <p className="text-sm text-slate-600">Real earned revenue across all streams, plus live 30/90/365-day projections with the 51% Regina / 49% Derrick split.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -66,7 +66,7 @@ export function RevenueClient({ snap, defaults }: { snap: Snap; defaults: Record
         </table>
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[360px_1fr]">
+      <div className={`mt-8 grid gap-6 ${embedded ? "xl:grid-cols-[300px_1fr]" : "lg:grid-cols-[360px_1fr]"}`}>
         <div className="card h-fit space-y-4 p-5">
           <h2 className="flex items-center gap-2 font-bold text-navy"><TrendingUp className="h-5 w-5" /> What-if assumptions</h2>
           {slider("newContractorsPerMonth", "New contractors / month", 0, 60)}
@@ -74,6 +74,7 @@ export function RevenueClient({ snap, defaults }: { snap: Snap; defaults: Record
           {slider("jobsPerMonth", "Escrow jobs / month", 0, 60)}
           {slider("avgJobValue", "Average job value", 1000, 150000, 1000, usd)}
           {slider("largeJobSharePct", "Share of jobs ≥ threshold", 0, 100, 5, (n) => `${n}%`)}
+          {slider("eliteSharePct", "Standard jobs won by Municipal Elite pros", 0, 100, 5, (n) => `${n}%`)}
           {slider("capabilityPerMonth", "Capability PDFs / month", 0, 40)}
           {slider("conciergeOrganizedPerMonth", "Concierge (organized) / month", 0, 10)}
           {slider("conciergeDisorganizedPerMonth", "Concierge (disorganized) / month", 0, 10)}

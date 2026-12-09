@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import type { DemoRole } from "./constants";
 import { SESSION_COOKIE, verifySessionToken } from "./session";
+import { canUseModule, type ModuleKey } from "./rollouts";
 
 // Privileged roles come only from a signed session (password login).
 // Public demo roles (visitor / contractor / buyer) come from the demo bar cookie.
@@ -18,3 +19,11 @@ export async function requireRole(...roles: DemoRole[]) {
   if (!roles.includes(r)) throw new Error(`This action requires: ${roles.join(" or ")}`);
   return r;
 }
+
+export async function requireModule(key: ModuleKey) {
+  const r = await getRole();
+  if (!(await canUseModule(r, key))) throw new Error("Not available.");
+  return r;
+}
+
+export const isAdmin = (r: DemoRole) => r === "SUPER_ADMIN" || r === "OPS_DIRECTOR";

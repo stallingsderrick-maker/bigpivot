@@ -11,6 +11,7 @@ export type Assumptions = {
   jobsPerMonth: number;
   avgJobValue: number;
   largeJobSharePct: number; // share of jobs >= threshold
+  eliteSharePct: number; // share of standard jobs won by Municipal Elite pros (8% incentive rate)
   capabilityPerMonth: number;
   conciergeOrganizedPerMonth: number;
   conciergeDisorganizedPerMonth: number;
@@ -25,6 +26,7 @@ export const DEFAULT_ASSUMPTIONS: Assumptions = {
   jobsPerMonth: 6,
   avgJobValue: 18000,
   largeJobSharePct: 70,
+  eliteSharePct: 30,
   capabilityPerMonth: 4,
   conciergeOrganizedPerMonth: 1,
   conciergeDisorganizedPerMonth: 1,
@@ -72,9 +74,12 @@ export async function revenueSnapshot() {
   return { settings, streams, gross, last30, mrr, activeSubs: active.length, trials, pendingFees };
 }
 
-export async function forecast(scn: Scenario) {
+export async function forecast(input: Scenario) {
+  let scn = input;
   const snap = await revenueSnapshot();
-  const a: Assumptions = { ...DEFAULT_ASSUMPTIONS, ...scn.overrides };
+  const clean = <T extends object>(o?: T) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) as Partial<T>;
+  const a: Assumptions = { ...DEFAULT_ASSUMPTIONS, ...clean(scn.overrides) };
+  scn = { ...scn, feeOverrides: clean(scn.feeOverrides) };
   const std = scn.feeOverrides?.standardFeePct ?? snap.settings.standardFeePct;
   const large = scn.feeOverrides?.largeFeePct ?? snap.settings.largeFeePct;
   const subPrice = scn.feeOverrides?.subscriptionMonthly ?? snap.settings.subscriptionMonthly;
@@ -94,7 +99,9 @@ export async function forecast(scn: Scenario) {
     subs += paying * subPrice * frac;
   }
 
-  const blendedFeePct = (a.largeJobSharePct / 100) * large + (1 - a.largeJobSharePct / 100) * std;
+  const elite = Math.min(std, snap.settings.eliteFeePct);
+  const stdBlend = (a.eliteSharePct / 100) * elite + (1 - a.eliteSharePct / 100) * std;
+  const blendedFeePct = (a.largeJobSharePct / 100) * large + (1 - a.largeJobSharePct / 100) * stdBlend;
   const extraJobsFee = (scn.extraJobs ?? []).reduce((s, j) => {
     const pct = j.avgValue >= snap.settings.threshold ? large : std;
     return s + (j.count * j.avgValue * pct) / 100;

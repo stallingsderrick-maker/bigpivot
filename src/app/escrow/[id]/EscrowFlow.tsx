@@ -46,6 +46,8 @@ export function EscrowFlow({ role, escrow, job, contractor, proof, dispute, spli
   const [evidence, setEvidence] = useState("");
   const [reply, setReply] = useState("");
   const [spot, setSpot] = useState({ title: job.title, hood: "" });
+  const [stars, setStars] = useState(5);
+  const [review, setReview] = useState("");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
@@ -90,17 +92,25 @@ export function EscrowFlow({ role, escrow, job, contractor, proof, dispute, spli
               <div className="mt-2 font-mono text-4xl font-extrabold text-slate-900">{d}d {String(h).padStart(2, "0")}:{String(m).padStart(2, "0")}:{String(s).padStart(2, "0")}</div>
               <p className="mt-1 text-sm text-slate-600">If no issue is flagged before the timer ends, payment releases automatically — no phone calls needed.</p>
               {isBuyer && !flagOpen && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button disabled={busy} onClick={() => run(() => approveRelease(escrow.id), "Approved — payout released.")} className="btn-primary"><CheckCircle2 className="h-4 w-4" /> Approve & release now</button>
+                <>
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center gap-2 text-sm"><span className="font-semibold text-slate-700">Rate the work:</span>
+                    {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" onClick={() => setStars(n)} aria-label={`${n} stars`} className={`text-2xl ${n <= stars ? "text-gold-bright" : "text-slate-300"}`}>★</button>)}
+                  </div>
+                  <input className="input" placeholder="Short review (shown on the contractor's spotlight if 4★+)" value={review} onChange={(e) => setReview(e.target.value)} />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button disabled={busy} onClick={() => run(() => approveRelease(escrow.id, stars, review), stars >= 4 ? "Approved — payout released and a Detroit Project Spotlight was published." : "Approved — payout released.")} className="btn-primary"><CheckCircle2 className="h-4 w-4" /> Approve & release now</button>
                   <button onClick={() => setFlagOpen(true)} className="btn-secondary text-red-600"><Flag className="h-4 w-4" /> Flag issue / hold payout</button>
                 </div>
+                </>
               )}
               {isBuyer && flagOpen && (
                 <div className="mt-4 space-y-2">
                   <input className="input" placeholder="What's wrong? (e.g. two downspouts still drain on the walkway)" value={reason} onChange={(e) => setReason(e.target.value)} />
                   <textarea className="input" rows={2} placeholder="Evidence: dates, photos taken, what you expected" value={evidence} onChange={(e) => setEvidence(e.target.value)} />
                   <div className="flex gap-2">
-                    <button disabled={busy} onClick={() => run(() => flagIssue(escrow.id, reason, evidence), "Payout frozen. Both sides have been asked for evidence; Ops gets a summary automatically.")} className="btn-primary bg-red-600 hover:bg-red-700">Freeze payout</button>
+                    <button disabled={busy} onClick={() => run(() => flagIssue(escrow.id, reason, evidence), "Payout frozen. Both sides have been asked for evidence; Big Pivot gets a summary automatically.")} className="btn-primary bg-red-600 hover:bg-red-700">Freeze payout</button>
                     <button onClick={() => setFlagOpen(false)} className="btn-secondary">Cancel</button>
                   </div>
                 </div>

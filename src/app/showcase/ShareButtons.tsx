@@ -2,8 +2,8 @@
 
 import { Download, Share2 } from "lucide-react";
 
-export function ShareButtons({ id, title }: { id: string; title: string }) {
-  const url = () => `${window.location.origin}/showcase#${id}`;
+export function ShareButtons({ id, slug, title }: { id: string; slug?: string; title: string }) {
+  const url = () => `${window.location.origin}/showcase/${slug ?? id}`;
   const open = (href: string) => window.open(href, "_blank", "noopener,noreferrer,width=640,height=640");
   return (
     <div className="flex flex-wrap gap-1.5">

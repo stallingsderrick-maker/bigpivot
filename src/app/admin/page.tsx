@@ -1,59 +1,55 @@
-import { AccessDenied } from "@/components/AccessDenied";
-import { runAutomations } from "@/lib/automations";
-import { usingDefaultCredentials } from "@/lib/session";
-import { getSettings, SETTING_DEFS } from "@/lib/settings";
+import { headers } from "next/headers";
+import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
-import { getRole } from "@/lib/role";
+import { getRole, isAdmin } from "@/lib/role";
 import { gateChecks } from "@/lib/gate";
 import { parseJson } from "@/lib/public";
-import { AdminConsole } from "./AdminConsole";
+import { tierFor } from "@/lib/trust";
+import { getRollouts, MODULES, MODULE_KEYS } from "@/lib/rollouts";
+import { runAutomations } from "@/lib/automations";
+import { AccessDenied } from "@/components/AccessDenied";
+import { AdminDashboard } from "./AdminDashboard";
+
+export const metadata = { title: "Admin Dashboard · Big Pivot" };
 
 export default async function AdminPage() {
   const role = await getRole();
-  if (role !== "SUPER_ADMIN") return <AccessDenied who="Super Admin (Derrick)" href="/login?as=SUPER_ADMIN" />;
-  const automation = await runAutomations();
-  const [auditLog, dispatch, settings] = await Promise.all([
-    prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 60 }),
-    prisma.notification.findMany({ orderBy: { createdAt: "desc" }, take: 60 }),
-    getSettings(),
-  ]);
+  if (!isAdmin(role)) return <AccessDenied href="/login" />;
+  await runAutomations();
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const checkinUrl = `${proto}://${host}/workshop/checkin`;
 
-  const [pending, verifiedCount, rejectedCount, digest, escrows, workshops, bids, refs, cois] = await Promise.all([
-    prisma.contractorProfile.findMany({ where: { verificationStatus: "PENDING" }, orderBy: { createdAt: "desc" }, include: { _count: { select: { references: true, subCOIs: true } } } }),
-    prisma.contractorProfile.count({ where: { verificationStatus: "VERIFIED" } }),
-    prisma.contractorProfile.count({ where: { verificationStatus: "REJECTED" } }),
-    prisma.municipalBidDigest.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    prisma.escrowTransaction.findMany({ orderBy: { createdAt: "desc" }, include: { job: { select: { title: true } } } }),
+  const [pending, roster, digest, workshop, rollouts] = await Promise.all([
+    prisma.contractorProfile.findMany({ where: { verificationStatus: "PENDING" }, orderBy: { createdAt: "desc" }, include: { references: true, subCOIs: true } }),
+    prisma.contractorProfile.findMany({ where: { verificationStatus: "VERIFIED" }, include: { references: { where: { verified: true }, select: { id: true } } }, orderBy: { legalName: "asc" } }),
+    prisma.municipalBidDigest.findMany({ orderBy: { closeDate: "asc" } }),
     prisma.workshopRegistration.findMany({ orderBy: { createdAt: "desc" } }),
-    prisma.bidSubmission.count(),
-    prisma.contractorReference.findMany({ select: { verified: true, claimedBuyer: true } }),
-    prisma.subcontractorCOI.findMany({ where: { status: { in: ["EXPIRING", "EXPIRED"] } }, include: { contractor: { select: { legalName: true } } } }),
+    getRollouts(),
   ]);
+  const qrSvg = await QRCode.toString(checkinUrl, { type: "svg", margin: 1, width: 220, color: { dark: "#1E3A8A", light: "#FFFFFF" } });
+  // Modules Derrick has published to the shared dashboard (Regina sees nothing else).
+  const published = MODULE_KEYS.filter((k) => rollouts[k]).map((k) => ({ key: k, label: MODULES[k].label }));
 
   return (
-    <AdminConsole
-      stats={{
-        verified: verifiedCount, pending: pending.length, rejected: rejectedCount, bids,
-        refsTotal: refs.length, refsVerified: refs.filter((r) => r.verified).length, refsClaimed: refs.filter((r) => r.claimedBuyer).length,
-      }}
-      pending={pending.map((p) => ({
-        id: p.id, legalName: p.legalName, entityType: p.entityType, primaryTrade: p.primaryTrade, zipCode: p.zipCode, einMasked: p.einMasked,
-        laraLicenseNumber: p.laraLicenseNumber, laraVerified: p.laraVerified, glCoverageAmount: p.glCoverageAmount, createdAt: p.createdAt.toISOString(),
-        badges: parseJson<string[]>(p.badgesJson, []), refCount: p._count.references, subCount: p._count.subCOIs,
-        checks: gateChecks(p),
+    <AdminDashboard
+      name={role === "SUPER_ADMIN" ? "Derrick" : "Regina"}
+      packets={pending.map((p) => ({
+        id: p.id, legalName: p.legalName, dbaName: p.dbaName, entityType: p.entityType, trade: p.primaryTrade, zip: p.zipCode, einMasked: p.einMasked,
+        lara: p.laraLicenseNumber, laraVerified: p.laraVerified, gl: p.glCoverageAmount, glExpires: p.glExpiresAt.toISOString(), w9: p.w9OnFile, bank: p.bankNameMatch,
+        additionalInsured: p.additionalInsuredEntities, badges: parseJson<string[]>(p.badgesJson, []), createdAt: p.createdAt.toISOString(),
+        refsVerified: p.references.filter((r) => r.verified).length, refsTotal: p.references.length, subs: p.subCOIs.length, checks: gateChecks(p),
       }))}
-      digest={digest.map((d) => ({ id: d.id, negotiationId: d.negotiationId, title: d.title, solicitationType: d.solicitationType, closeDate: d.closeDate.toISOString() }))}
-      escrows={escrows.map((e) => ({
-        id: e.id, title: e.job.title, totalAmount: e.totalAmount, platformFeePercent: e.platformFeePercent, platformFeeAmount: e.platformFeeAmount,
-        netPayoutAmount: e.netPayoutAmount, status: e.status, inspectionWindowEndsAt: e.inspectionWindowEndsAt?.toISOString() ?? null,
-      }))}
-      workshops={workshops.map((w) => ({ id: w.id, name: w.name, companyName: w.companyName, tier: w.tier, pricePaid: w.pricePaid, trialCodeIssued: w.trialCodeIssued }))}
-      coiAlerts={cois.map((c) => ({ id: c.id, gc: c.contractor.legalName, sub: c.subCompanyName, status: c.status, expiresAt: c.expiresAt.toISOString() }))}
-      auditLog={auditLog.map((a) => ({ id: a.id, actor: a.actor, action: a.action, entity: a.entity, detail: a.detailJson, at: a.createdAt.toISOString() }))}
-      dispatch={dispatch.map((n) => ({ id: n.id, audience: n.audience, channel: n.channel, title: n.title, status: n.deliveryStatus, at: n.createdAt.toISOString() }))}
-      settings={Object.entries(SETTING_DEFS).map(([key, d]) => ({ key, label: d.label, value: settings[key], min: d.min, max: d.max }))}
-      automation={automation}
-      defaultCreds={usingDefaultCredentials()}
+      roster={roster.map((c) => {
+        const t = tierFor({ ...c, verifiedReferences: c.references.length });
+        return { id: c.id, name: c.dbaName ?? c.legalName, trade: c.primaryTrade, zip: c.zipCode, tier: t.tier, score: t.score, glExpires: c.glExpiresAt.toISOString(), sub: c.subscriptionStatus, badges: parseJson<string[]>(c.badgesJson, []) };
+      })}
+      digest={digest.map((d) => ({ id: d.id, negotiationId: d.negotiationId, title: d.title, type: d.solicitationType, trade: d.tradeCategory, department: d.department, closeDate: d.closeDate.toISOString(), isSample: d.isSample }))}
+      workshop={workshop.map((w) => ({ id: w.id, name: w.name, email: w.email, company: w.companyName, tier: w.tier, code: w.trialCodeIssued, checkedIn: w.checkedIn }))}
+      qrSvg={qrSvg}
+      checkinUrl={checkinUrl}
+      published={published}
     />
   );
 }

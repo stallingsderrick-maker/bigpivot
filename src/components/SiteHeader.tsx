@@ -5,6 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { notificationScope } from "@/app/actions";
 import { ThemeToggle } from "./ThemeToggle";
 
+const ADMIN_NAV = [
+  { href: "/admin", label: "Admin Dashboard" },
+  { href: "/contractors", label: "Directory" },
+  { href: "/bids", label: "Bid Board" },
+  { href: "/workshop/checkin", label: "Workshop Check-In" },
+  { href: "/trust-ledger", label: "Trust Ledger" },
+];
+
 const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   PUBLIC: [
     { href: "/contractors", label: "Find Contractors" },
@@ -25,19 +33,9 @@ const NAV: Record<DemoRole, { href: string; label: string }[]> = {
     { href: "/contractors", label: "Verified Contractors" },
     { href: "/trust-ledger", label: "Trust Ledger" },
   ],
-  OPS_DIRECTOR: [
-    { href: "/ops", label: "Ops Portal" },
-    { href: "/contractors", label: "Directory" },
-    { href: "/bids", label: "Bid Board" },
-    { href: "/trust-ledger", label: "Trust Ledger" },
-  ],
-  SUPER_ADMIN: [
-    { href: "/admin", label: "Command Center" },
-    { href: "/admin/revenue", label: "Revenue" },
-    { href: "/ops", label: "Ops Portal" },
-    { href: "/bids", label: "Bid Board" },
-    { href: "/trust-ledger", label: "Trust Ledger" },
-  ],
+  // Identical for both admins — nothing hints at Derrick's private tools
+  OPS_DIRECTOR: ADMIN_NAV,
+  SUPER_ADMIN: ADMIN_NAV,
 };
 
 export async function SiteHeader({ role, theme }: { role: DemoRole; theme: "light" | "dark" }) {

@@ -124,6 +124,7 @@ export default async function ContractorDashboard() {
         <div className="flex items-center gap-3"><Gift className="h-10 w-10 rounded-lg bg-amber-50 p-2 text-gold" /><div><div className="text-2xl font-extrabold text-navy">{c.referralCredits}</div><div className="text-xs text-slate-500">free month(s) earned</div></div></div>
         <p className="mt-3 text-slate-600">Every reference who opens a buyer account — or a peer contractor who joins — earns you a free month. {verifiedRefs}/{refs.length} references verified.</p>
         <p className="mt-2 break-all rounded-lg bg-card p-2 font-mono text-xs">{shareLink}</p>
+        <Link href="/contractor/referrals" className="mt-2 inline-block text-sm font-semibold text-brand">Rewards ledger & Founding Pro progress →</Link>
       </div>
     ),
     membership: (

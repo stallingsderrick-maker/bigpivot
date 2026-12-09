@@ -8,7 +8,10 @@ import { prisma } from "@/lib/prisma";
 import { maskEin, passesGate } from "@/lib/gate";
 import type { DemoRole } from "@/lib/constants";
 import { PRICING, feeBreakdown, usd } from "@/lib/fees";
-import { getRole, requireRole } from "@/lib/role";
+import { getRole, requireRole, requireModule } from "@/lib/role";
+import { canUseModule, isModuleKey, moduleOwnerAudience } from "@/lib/rollouts";
+import { decideContractor, issueTrial } from "@/lib/ops";
+import { sendPulse, isPulseKind } from "@/lib/pulses";
 import { getFeeSettings, setSetting, validateSetting, SETTING_DEFS } from "@/lib/settings";
 import { SESSION_COOKIE, checkPassword, createSessionToken, PRIVILEGED, type PrivilegedRole } from "@/lib/session";
 import { audit } from "@/lib/audit";
@@ -19,7 +22,7 @@ import { tierFor } from "@/lib/trust";
 import { runAutomations } from "@/lib/automations";
 import { importDigestCsv } from "@/lib/digest";
 import { estimateScope, type ScopeAnswers } from "@/lib/estimator";
-import { openGithubIssue } from "@/lib/github";
+import { openChangePullRequest } from "@/lib/github";
 
 const refresh = (...paths: string[]) => paths.forEach((p) => revalidatePath(p));
 
@@ -42,7 +45,7 @@ export async function login(_: unknown, form: FormData) {
   const c = await cookies();
   c.set(SESSION_COOKIE, createSessionToken(role), { path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 7 * 86400 });
   await audit(PRIVILEGED[role].name, "auth.login", "role", role);
-  redirect(role === "SUPER_ADMIN" ? "/admin" : "/ops");
+  redirect("/admin");
 }
 
 export async function logout() {
@@ -66,7 +69,7 @@ export async function submitQuote(input: { jobId: string; amount: number; timeli
   if (!c || c.verificationStatus !== "VERIFIED" || !passesGate(c)) return { ok: false, error: "No Jack Legs gate: only verified contractors may bid." };
   if (!input.amount || input.amount <= 0) return { ok: false, error: "Enter a valid amount." };
   const team = (input.team ?? []).filter((t) => t.contractorId && t.splitPercent > 0);
-  if (team.length && !c.usesSubcontractors) return { ok: false, error: "Only Prime GCs with the Sub-Tier COI Vault can team on bids." };
+  if (team.length && (!c.usesSubcontractors || !c.hasPerformanceBond)) return { ok: false, error: "Only bonded Prime GCs with the Sub-Tier COI Vault can team on bids." };
   if (team.reduce((s, t) => s + t.splitPercent, 0) >= 100) return { ok: false, error: "Sub splits must total less than 100%." };
   for (const t of team) {
     const sub = await prisma.contractorProfile.findUnique({ where: { id: t.contractorId } });
@@ -135,13 +138,13 @@ export async function submitOnboarding(input: OnboardingInput) {
   if (input.referredByToken) {
     const ref = await prisma.contractorReference.findUnique({ where: { verificationToken: input.referredByToken } });
     if (ref) {
-      await prisma.contractorProfile.update({ where: { id: ref.contractorId }, data: { referralCredits: { increment: 1 } } });
-      await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERRAL_CREDIT", title: "You earned a free month", body: `${input.legalName} joined through your reference link.`, channels: ["IN_APP", "EMAIL"] });
+      await prisma.referral.create({ data: { referrerContractorId: ref.contractorId, kind: "PEER_CONTRACTOR", refereeName: input.legalName, status: "PENDING", reward: "FREE_MONTH" } });
+      await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERRAL_PENDING", title: "A peer signed up with your link", body: `${input.legalName} applied. You get a free month as soon as they pass verification.`, link: "/contractor/referrals", channels: ["IN_APP", "EMAIL"] });
     }
   }
-  await notify({ audience: "OPS_DIRECTOR", kind: "NEW_APPLICANT", title: `New compliance packet: ${input.legalName}`, body: `${input.primaryTrade} · ${passesGate(profile) ? "all automated checks passed" : "needs review"}`, link: "/ops", channels: ["IN_APP", "EMAIL"] });
+  await notify({ audience: "OPS_DIRECTOR", kind: "NEW_APPLICANT", title: `New compliance packet: ${input.legalName}`, body: `${input.primaryTrade} · ${passesGate(profile) ? "all automated checks passed" : "needs review"}`, link: "/admin", channels: ["IN_APP", "EMAIL"] });
   await audit(input.legalName, "contractor.applied", "ContractorProfile", profile.id, { gatePass: passesGate(profile), promoApplied });
-  refresh("/admin", "/ops");
+  refresh("/admin");
   return { ok: true as const, id: profile.id, references: profile.references.map((r) => ({ contactName: r.contactName, companyName: r.companyName, verificationToken: r.verificationToken })), promoApplied, gatePass: passesGate(profile) };
 }
 
@@ -151,21 +154,22 @@ export async function verifyReference(token: string, rating: number, comment: st
   await prisma.contractorReference.update({ where: { id: ref.id }, data: { verified: true, rating, comment } });
   await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERENCE_VERIFIED", title: "Reference verified ✓", body: `${ref.contactName} (${ref.companyName}) confirmed your work — your Trust Score went up.`, channels: ["IN_APP", "EMAIL"] });
   await audit(ref.contactName, "reference.verified", "ContractorReference", ref.id, { rating });
-  refresh(`/contractors/${ref.contractorId}`, "/ops");
+  refresh(`/contractors/${ref.contractorId}`);
   return { ok: true };
 }
 
 export async function claimBuyerAccount(token: string, orgName: string) {
   const ref = await prisma.contractorReference.findUnique({ where: { verificationToken: token } });
   if (!ref) return { ok: false };
-  if (!ref.claimedBuyer) {
+  const firstClaim = !ref.claimedBuyer;
+  await prisma.user.upsert({ where: { email: ref.email }, update: {}, create: { email: ref.email, name: ref.contactName, role: "BUYER_COMMERCIAL", orgName: orgName || ref.companyName, escrowCredit: 100 } });
+  if (firstClaim) {
     await prisma.contractorReference.update({ where: { id: ref.id }, data: { claimedBuyer: true } });
-    await prisma.contractorProfile.update({ where: { id: ref.contractorId }, data: { referralCredits: { increment: 1 } } });
-    await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERRAL_CREDIT", title: "You earned a free month", body: `${ref.companyName} opened a buyer account through your reference.`, channels: ["IN_APP", "EMAIL"] });
+    await prisma.referral.create({ data: { referrerContractorId: ref.contractorId, kind: "BUYER", refereeName: orgName || ref.companyName, status: "VERIFIED", reward: "BUYER_CREDIT_100", rewardAmount: 100 } });
+    await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERRAL_BUYER", title: `${ref.companyName} became a buyer`, body: "Your reference opened a free buyer account (with a $100 First-Scope Escrow Credit). They can now hire you directly through escrow.", link: "/contractor/referrals", channels: ["IN_APP", "EMAIL"] });
   }
-  await prisma.user.upsert({ where: { email: ref.email }, update: {}, create: { email: ref.email, name: ref.contactName, role: "BUYER_COMMERCIAL", orgName: orgName || ref.companyName } });
   await audit(ref.contactName, "reference.claimed_buyer", "ContractorReference", ref.id, { orgName });
-  refresh("/admin", "/ops");
+  refresh("/admin");
   return { ok: true };
 }
 
@@ -208,9 +212,12 @@ export async function acceptBidAndFund(bidId: string, depositPct: number) {
   const t = tierFor({ ...bid.contractor, verifiedReferences: bid.contractor.references.length });
   const fb = feeBreakdown(bid.amount, depositPct, s, t.tier);
   const splits = bid.team.map((m) => ({ contractorId: m.contractorId, percent: m.splitPercent, amount: Math.round((fb.net * m.splitPercent) / 100) }));
+  const buyer = await prisma.user.findUnique({ where: { id: bid.job.buyerId } });
+  const credit = Math.min(buyer?.escrowCredit ?? 0, fb.deposit);
   const esc = await prisma.escrowTransaction.create({
-    data: { jobId: bid.jobId, contractorId: bid.contractorId, totalAmount: bid.amount, depositAmount: fb.deposit, platformFeePercent: fb.pct, platformFeeAmount: fb.fee, netPayoutAmount: fb.net, status: "FUNDED", splitsJson: JSON.stringify(splits) },
+    data: { jobId: bid.jobId, contractorId: bid.contractorId, totalAmount: bid.amount, depositAmount: fb.deposit, platformFeePercent: fb.pct, platformFeeAmount: Math.max(0, fb.fee - credit), netPayoutAmount: fb.net, status: "FUNDED", splitsJson: JSON.stringify(splits), creditApplied: credit },
   });
+  if (credit && buyer) await prisma.user.update({ where: { id: buyer.id }, data: { escrowCredit: { decrement: credit } } });
   await prisma.bidSubmission.update({ where: { id: bid.id }, data: { status: "AWARDED" } });
   await prisma.bidSubmission.updateMany({ where: { jobId: bid.jobId, id: { not: bid.id } }, data: { status: "DECLINED" } });
   await prisma.jobPosting.update({ where: { id: bid.jobId }, data: { status: "IN_PROGRESS" } });
@@ -248,12 +255,19 @@ export async function submitCompletionProof(escrowId: string, beforeImage: strin
   return { ok: true };
 }
 
-export async function approveRelease(escrowId: string) {
+export async function approveRelease(escrowId: string, rating?: number, review?: string) {
   const role = await getRole();
-  if (role !== "BUYER_MUNICIPAL" && role !== "SUPER_ADMIN") return { ok: false, error: "Buyer role required." };
-  const esc = await prisma.escrowTransaction.findUnique({ where: { id: escrowId }, include: { job: true } });
+  const override = role !== "BUYER_MUNICIPAL";
+  if (override && !(await canUseModule(role, "escrow"))) return { ok: false, error: "Buyer role required." };
+  const esc = await prisma.escrowTransaction.findUnique({ where: { id: escrowId }, include: { job: true, proofs: true } });
   if (!esc || !["PROOF_SUBMITTED", "FUNDED"].includes(esc.status)) return { ok: false, error: "Nothing to release." };
-  await prisma.escrowTransaction.update({ where: { id: escrowId }, data: { status: "RELEASED", releasedAt: new Date(), releaseReason: role === "SUPER_ADMIN" ? "ADMIN_OVERRIDE" : "BUYER_APPROVED" } });
+  const stars = rating && rating >= 1 && rating <= 5 ? Math.round(rating) : undefined;
+  await prisma.escrowTransaction.update({ where: { id: escrowId }, data: { status: "RELEASED", releasedAt: new Date(), releaseReason: override ? "ADMIN_OVERRIDE" : "BUYER_APPROVED", buyerRating: stars, buyerReview: review?.slice(0, 500) || null } });
+  // "Completed in Detroit": 4+ star jobs with photos become a shareable spotlight automatically
+  if (stars && stars >= 4 && esc.contractorId && esc.proofs[0] && !(await prisma.spotlight.findUnique({ where: { jobId: esc.jobId } }))) {
+    await prisma.spotlight.create({ data: { jobId: esc.jobId, contractorId: esc.contractorId, title: esc.job.title, neighborhood: "Detroit", zipCode: esc.job.zipCode, beforeImage: esc.proofs[0].beforeImage, afterImage: esc.proofs[0].afterImage, rating: stars, review: review || "Verified completion through Big Pivot escrow.", reviewer: esc.job.title.includes("DHC") ? "Detroit Housing Commission" : "Verified buyer" } });
+    await notify({ audience: "CONTRACTOR", contractorId: esc.contractorId, kind: "SPOTLIGHT", title: `${stars}★ review — your spotlight is live`, body: "Share your Detroit Project Spotlight on LinkedIn, Facebook or Instagram.", link: `/showcase/${esc.jobId}`, channels: ["IN_APP", "EMAIL"] });
+  }
   await prisma.jobPosting.update({ where: { id: esc.jobId }, data: { status: "COMPLETED" } });
   if (esc.contractorId) await prisma.contractorProfile.update({ where: { id: esc.contractorId }, data: { completedJobs: { increment: 1 } } });
   await notify({ audience: "CONTRACTOR", contractorId: esc.contractorId ?? undefined, kind: "PAYOUT_RELEASED", title: "Payout released", body: `${usd(esc.netPayoutAmount)} for "${esc.job.title}" is on its way. Publish a Detroit Project Spotlight to show it off!`, link: `/escrow/${escrowId}`, channels: ["IN_APP", "EMAIL", "SMS"] });
@@ -271,9 +285,9 @@ export async function flagIssue(escrowId: string, reason: string, evidence: stri
   await prisma.escrowTransaction.update({ where: { id: escrowId }, data: { status: "DISPUTED" } });
   if (esc.contractorId) await prisma.contractorProfile.update({ where: { id: esc.contractorId }, data: { disputesCount: { increment: 1 } } });
   await notify({ audience: "CONTRACTOR", contractorId: esc.contractorId ?? undefined, kind: "DISPUTE_OPENED", title: "Payout on hold — your response is needed", body: `The buyer flagged: "${reason}". Add your photos and explanation within 72 hours.`, link: `/escrow/${escrowId}`, channels: ["IN_APP", "EMAIL", "SMS"] });
-  await notify({ audience: "OPS_DIRECTOR", kind: "DISPUTE_OPENED", title: `Payout frozen: ${esc.job.title}`, body: "Evidence requested from both sides. It will land in your queue with a summary once both respond.", link: "/ops" });
+  await notify({ audience: await moduleOwnerAudience("disputes"), kind: "DISPUTE_OPENED", title: `Payout frozen: ${esc.job.title}`, body: "Evidence requested from both sides. It will land in your queue with a summary once both respond.", link: "/admin" });
   await audit(actorName("BUYER_MUNICIPAL"), "escrow.disputed", "Dispute", d.id, { reason });
-  refresh(`/escrow/${escrowId}`, "/buyer", "/ops");
+  refresh(`/escrow/${escrowId}`, "/buyer");
   return { ok: true };
 }
 
@@ -285,12 +299,12 @@ export async function respondToDispute(disputeId: string, evidence: string) {
   await prisma.dispute.update({ where: { id: disputeId }, data: role === "CONTRACTOR" ? { contractorEvidence: evidence } : { buyerEvidence: evidence } });
   await audit(actorName(role), "dispute.evidence", "Dispute", disputeId);
   await runAutomations({ force: true }); // routes to Ops as soon as both sides have responded
-  refresh(`/escrow/${d.escrowId}`, "/ops");
+  refresh(`/escrow/${d.escrowId}`);
   return { ok: true };
 }
 
 export async function resolveDispute(disputeId: string, resolution: "RELEASE" | "REFUND" | "SPLIT") {
-  const role = await requireRole("OPS_DIRECTOR", "SUPER_ADMIN");
+  const role = await requireModule("disputes");
   const d = await prisma.dispute.findUnique({ where: { id: disputeId }, include: { escrow: { include: { job: true } } } });
   if (!d || d.status === "RESOLVED") return { ok: false, error: "Dispute already resolved." };
   const e = d.escrow;
@@ -306,7 +320,7 @@ export async function resolveDispute(disputeId: string, resolution: "RELEASE" | 
   await notify({ audience: "CONTRACTOR", contractorId: e.contractorId ?? undefined, kind: "DISPUTE_RESOLVED", title: "Dispute resolved", body: `${e.job.title}: ${msg}`, link: `/escrow/${e.id}`, channels: ["IN_APP", "EMAIL"] });
   await notify({ audience: "BUYER", buyerId: e.job.buyerId, kind: "DISPUTE_RESOLVED", title: "Dispute resolved", body: `${e.job.title}: ${msg}`, link: `/escrow/${e.id}`, channels: ["IN_APP", "EMAIL"] });
   await audit(actorName(role), "dispute.resolved", "Dispute", disputeId, { resolution });
-  refresh("/ops", `/escrow/${e.id}`, "/admin");
+  refresh(`/escrow/${e.id}`, "/admin");
   return { ok: true };
 }
 
@@ -325,38 +339,32 @@ export async function publishSpotlight(escrowId: string, title: string, neighbor
 // ---------------------------------------------------------------- ops (Regina) + admin (Derrick)
 export async function setVerification(id: string, status: "VERIFIED" | "REJECTED") {
   const role = await requireRole("OPS_DIRECTOR", "SUPER_ADMIN");
-  if (status === "VERIFIED") {
-    const c = await prisma.contractorProfile.findUnique({ where: { id } });
-    if (!c || !passesGate(c)) return { ok: false, error: "Cannot approve: applicant fails the No Jack Legs gate." };
-  }
-  const c = await prisma.contractorProfile.update({ where: { id }, data: { verificationStatus: status } });
-  await notify({ audience: "CONTRACTOR", contractorId: id, kind: status === "VERIFIED" ? "APPROVED" : "REJECTED", title: status === "VERIFIED" ? "You're verified — now live in search" : "Application needs changes", body: status === "VERIFIED" ? "You can now quote municipal and commercial scopes." : "Check the missing items in your verification checklist.", channels: ["IN_APP", "EMAIL"] });
-  await audit(actorName(role), `contractor.${status.toLowerCase()}`, "ContractorProfile", id, { name: c.legalName });
-  refresh("/admin", "/ops", "/contractors");
-  return { ok: true };
+  const r = await decideContractor(id, status, actorName(role));
+  refresh("/admin", "/contractors");
+  return r;
 }
 
 export async function overrideLara(id: string) {
   const role = await requireRole("OPS_DIRECTOR", "SUPER_ADMIN");
   await prisma.contractorProfile.update({ where: { id }, data: { laraVerified: true } });
   await audit(actorName(role), "contractor.lara_manual_verify", "ContractorProfile", id);
-  refresh("/admin", "/ops");
+  refresh("/admin");
 }
 
 export async function opsMarkReference(id: string, verified: boolean) {
-  const role = await requireRole("OPS_DIRECTOR", "SUPER_ADMIN");
+  const role = await requireModule("references");
   const r = await prisma.contractorReference.update({ where: { id }, data: { verified } });
   await audit(actorName(role), "reference.manual_" + (verified ? "verify" : "unverify"), "ContractorReference", id, { contact: r.contactName });
-  refresh("/ops");
+  refresh("/admin");
 }
 
 export async function opsResendReference(id: string) {
-  const role = await requireRole("OPS_DIRECTOR", "SUPER_ADMIN");
+  const role = await requireModule("references");
   const r = await prisma.contractorReference.findUnique({ where: { id } });
   if (!r) return;
   await notify({ audience: "BUYER", kind: "REFERENCE_REQUEST", title: "Reminder: reference request", body: `Email to ${r.email}: please confirm past work at /verify-reference/${r.verificationToken}`, channels: ["EMAIL"] });
   await audit(actorName(role), "reference.resent", "ContractorReference", id);
-  refresh("/ops");
+  refresh("/admin");
 }
 
 export async function opsToggleCheckIn(id: string) {
@@ -365,26 +373,25 @@ export async function opsToggleCheckIn(id: string) {
   if (!w) return;
   await prisma.workshopRegistration.update({ where: { id }, data: { checkedIn: !w.checkedIn } });
   await audit(actorName(role), "workshop.checkin", "WorkshopRegistration", id, { checkedIn: !w.checkedIn });
-  refresh("/ops");
+  refresh("/admin");
 }
 
 export async function opsIssueTrial(id: string) {
   const role = await requireRole("OPS_DIRECTOR", "SUPER_ADMIN");
-  await prisma.workshopRegistration.update({ where: { id }, data: { trialCodeIssued: PRICING.promoCode } });
-  await audit(actorName(role), "workshop.trial_issued", "WorkshopRegistration", id);
-  refresh("/ops");
+  await issueTrial({ registrationId: id }, actorName(role));
+  refresh("/admin");
 }
 
 export async function importDigest(csv: string) {
   const role = await requireRole("SUPER_ADMIN", "OPS_DIRECTOR");
   const r = await importDigestCsv(csv, { isSample: false });
   await audit(actorName(role), "digest.imported", "", "", { rows: r.imported });
-  refresh("/admin", "/bids", "/ops");
+  refresh("/admin", "/bids");
   return r;
 }
 
 export async function adminMarkComplete(id: string) {
-  const role = await requireRole("SUPER_ADMIN");
+  const role = await requireModule("escrow");
   const s = await getFeeSettings();
   await prisma.escrowTransaction.update({ where: { id }, data: { status: "PROOF_SUBMITTED", inspectionWindowEndsAt: new Date(Date.now() + s.inspectionDays * 86_400_000) } });
   await audit(actorName(role), "escrow.admin_mark_complete", "EscrowTransaction", id);
@@ -392,7 +399,7 @@ export async function adminMarkComplete(id: string) {
 }
 
 export async function updateSettingDirect(key: string, value: number) {
-  const role = await requireRole("SUPER_ADMIN");
+  const role = await requireModule("pricing");
   const err = validateSetting(key, value);
   if (err) return { ok: false, error: err };
   await setSetting(key, value);
@@ -402,38 +409,84 @@ export async function updateSettingDirect(key: string, value: number) {
 }
 
 export async function runAutomationsNow() {
-  await requireRole("SUPER_ADMIN");
+  await requireModule("watchdog");
   const r = await runAutomations({ force: true });
   revalidatePath("/", "layout");
   return r;
 }
 
-// Co-Pilot change requests (1-click approve)
-export async function decideChangeRequest(id: string, approve: boolean) {
-  const role = await requireRole("SUPER_ADMIN");
+// Co-Pilot confirmation cards (1-click approve) — settings, database actions and code handoffs
+export async function decideChangeRequest(id: string, approve: boolean): Promise<{ ok: boolean; message?: string; error?: string; url?: string }> {
+  const role = await requireModule("copilot");
+  const who = actorName(role);
   const cr = await prisma.changeRequest.findUnique({ where: { id } });
   if (!cr || cr.status !== "PROPOSED") return { ok: false, error: "Already decided." };
+  if (role !== "SUPER_ADMIN" && cr.createdBy !== "Regina") return { ok: false, error: "Not available." };
   if (!approve) {
     await prisma.changeRequest.update({ where: { id }, data: { status: "REJECTED", decidedAt: new Date() } });
-    await audit(actorName(role), "change.rejected", "ChangeRequest", id);
+    await audit(who, "change.rejected", "ChangeRequest", id);
     revalidatePath("/", "layout");
-    return { ok: true, message: "Rejected." };
+    return { ok: true, message: "Rejected — nothing changed." };
   }
+  const done = async (status: string, message: string, url?: string) => {
+    await prisma.changeRequest.update({ where: { id }, data: { status, decidedAt: new Date(), externalUrl: url ?? null } });
+    revalidatePath("/", "layout");
+    return { ok: true, message, url };
+  };
   if (cr.kind === "SETTING") {
+    if (!(await canUseModule(role, "pricing"))) return { ok: false, error: "Not available." };
     const p = JSON.parse(cr.payloadJson) as { key: string; value: number };
     const err = validateSetting(p.key, p.value);
     if (err) return { ok: false, error: err };
     await setSetting(p.key, p.value);
-    await prisma.changeRequest.update({ where: { id }, data: { status: "APPLIED", decidedAt: new Date() } });
-    await audit(actorName(role), "setting.changed", "PlatformSetting", p.key, { value: p.value, via: "copilot", changeRequestId: id });
-    revalidatePath("/", "layout");
-    return { ok: true, message: `Applied: ${SETTING_DEFS[p.key].label} → ${p.value}. Live across the site now.` };
+    await audit(who, "setting.changed", "PlatformSetting", p.key, { value: p.value, via: "copilot", changeRequestId: id });
+    return done("APPLIED", `Applied: ${SETTING_DEFS[p.key].label} → ${p.value}. Live across the site now.`);
   }
-  const gh = await openGithubIssue(cr.title, cr.spec);
-  await prisma.changeRequest.update({ where: { id }, data: { status: "ISSUE_OPENED", externalUrl: gh.url, decidedAt: new Date() } });
-  await audit(actorName(role), "change.code_request_opened", "ChangeRequest", id, { url: gh.url, simulated: gh.simulated });
+  if (cr.kind === "ACTION") {
+    const p = JSON.parse(cr.payloadJson) as { action: string; args: Record<string, string> };
+    if (p.action === "approve_contractor" || p.action === "reject_contractor") {
+      const r = await decideContractor(p.args.contractorId, p.action === "approve_contractor" ? "VERIFIED" : "REJECTED", `${who} via Co-Pilot`);
+      if (!r.ok) return r;
+      return done("APPLIED", `${r.name} ${p.action === "approve_contractor" ? "approved and published" : "sent back"}.`);
+    }
+    if (p.action === "import_digest") {
+      const r = await importDigestCsv(p.args.csv, { isSample: false });
+      await audit(`${who} via Co-Pilot`, "digest.imported", "", "", { rows: r.imported });
+      return done("APPLIED", `Imported ${r.imported} bid digest row(s).${r.errors.length ? ` Skipped: ${r.errors.join("; ")}` : ""}`);
+    }
+    if (p.action === "issue_trial") {
+      const r = await issueTrial({ registrationId: p.args.registrationId, contractorId: p.args.contractorId }, `${who} via Co-Pilot`);
+      if (!r.ok) return r;
+      return done("APPLIED", `BIGPIVOT60 60-day trial issued to ${r.name}.`);
+    }
+    if (p.action === "send_pulse" && isPulseKind(p.args.kind)) {
+      const r = await sendPulse(p.args.kind, "MANUAL", `${who} via Co-Pilot`);
+      return done("APPLIED", `Energy pulse sent to ${r.recipients} recipient(s).`);
+    }
+    return { ok: false, error: "Unknown action." };
+  }
+  // CODE → GitHub pull request (live) or simulated PR preview
+  const pr = await openChangePullRequest(cr.id, cr.title, cr.spec);
+  await audit(who, "change.pr_opened", "ChangeRequest", id, { url: pr.url, simulated: pr.simulated, branch: pr.branch });
+  return done(pr.simulated ? "PR_PREVIEW" : "PR_OPENED", pr.simulated ? `Simulated PR preview ready (branch ${pr.branch}). Add GITHUB_TOKEN to open it for real.` : `Opened ${pr.url} — Claude is implementing it on that branch.`, pr.url || undefined);
+}
+
+// Derrick's Feature Rollout Switches
+export async function setRollout(key: string, enabled: boolean) {
+  await requireRole("SUPER_ADMIN");
+  if (!isModuleKey(key)) return { ok: false, error: "Unknown module." };
+  await prisma.featureRollout.upsert({ where: { key }, update: { enabled }, create: { key, enabled } });
+  await audit("Derrick", enabled ? "rollout.published" : "rollout.hidden", "FeatureRollout", key);
   revalidatePath("/", "layout");
-  return { ok: true, message: gh.simulated ? "Simulated: add GITHUB_TOKEN to open real GitHub issues. Spec saved." : `Opened ${gh.url} — Claude will pick it up on GitHub.`, url: gh.url };
+  return { ok: true };
+}
+
+export async function sendPulseNow(kind: string) {
+  const role = await requireModule("pulses");
+  if (!isPulseKind(kind)) return { ok: false, error: "Unknown pulse." };
+  const r = await sendPulse(kind, "MANUAL", actorName(role));
+  revalidatePath("/", "layout");
+  return { ok: true, recipients: r.recipients, sample: r.sample };
 }
 
 // ---------------------------------------------------------------- misc
@@ -441,9 +494,9 @@ export async function registerWorkshop(input: { name: string; email: string; com
   if (!input.name || !input.email) return { ok: false as const, error: "Name and email required." };
   const tier = ["POWER", "ELITE", "VIP"].includes(input.tier) ? input.tier : "POWER";
   const w = await prisma.workshopRegistration.create({ data: { ...input, tier, pricePaid: PRICING.workshop[tier], trialCodeIssued: PRICING.promoCode } });
-  await notify({ audience: "OPS_DIRECTOR", kind: "WORKSHOP_SIGNUP", title: `Workshop signup: ${input.name} (${tier})`, body: input.companyName, link: "/ops" });
+  await notify({ audience: "OPS_DIRECTOR", kind: "WORKSHOP_SIGNUP", title: `Workshop signup: ${input.name} (${tier})`, body: input.companyName, link: "/admin" });
   await audit(input.name, "workshop.registered", "WorkshopRegistration", w.id, { tier });
-  refresh("/admin", "/ops");
+  refresh("/admin");
   return { ok: true as const, code: PRICING.promoCode };
 }
 
@@ -472,4 +525,47 @@ export async function notificationScope(role: DemoRole) {
     return b ? { audience: "BUYER", buyerId: b.id } : null;
   }
   return null;
+}
+
+// ---------------------------------------------------------------- QR workshop check-in (public, mobile)
+export async function workshopCheckin(input: { email: string; name?: string; company?: string }) {
+  const email = input.email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false as const, error: "Enter a valid email." };
+  let reg = await prisma.workshopRegistration.findFirst({ where: { email } });
+  let walkIn = false;
+  if (!reg) {
+    if (!input.name?.trim()) return { ok: false as const, needsDetails: true, error: "We couldn't find that email — add your name to register as a walk-in." };
+    reg = await prisma.workshopRegistration.create({ data: { name: input.name.trim(), email, companyName: input.company?.trim() || "", tier: "WALK_IN", pricePaid: 0 } });
+    walkIn = true;
+  }
+  const first = !reg.checkedIn;
+  await prisma.workshopRegistration.update({ where: { id: reg.id }, data: { checkedIn: true } });
+  if (!reg.trialCodeIssued) await issueTrial({ registrationId: reg.id }, "QR check-in");
+  if (first) await notify({ audience: "OPS_DIRECTOR", kind: "WORKSHOP_CHECKIN", title: `${walkIn ? "Walk-in" : "Checked in"}: ${reg.name}`, body: `${reg.companyName || "—"} · BIGPIVOT60 trial issued automatically.`, link: "/admin" });
+  await audit(reg.name, "workshop.qr_checkin", "WorkshopRegistration", reg.id, { walkIn });
+  revalidatePath("/admin");
+  return { ok: true as const, name: reg.name, code: PRICING.promoCode, walkIn };
+}
+
+// ---------------------------------------------------------------- 1-click Concierge Bid-Ready checkout (demo payment)
+export async function purchaseBidReady(contractorId: string, kind: "ORGANIZED" | "DISORGANIZED") {
+  const c = await prisma.contractorProfile.findUnique({ where: { id: contractorId } });
+  if (!c) return { ok: false, error: "Contractor not found." };
+  const since = new Date(Date.now() - 86_400_000);
+  if (await prisma.revenueOrder.findFirst({ where: { contractorId, kind: { startsWith: "CONCIERGE" }, createdAt: { gte: since } } })) return { ok: false, error: "You already started Bid-Ready today — we'll be in touch." };
+  const amount = kind === "ORGANIZED" ? PRICING.conciergeOrganized : PRICING.conciergeDisorganized;
+  await prisma.revenueOrder.create({ data: { kind: `CONCIERGE_${kind}`, amount, contractorId, description: `Bid-Ready intake — ${c.legalName}` } });
+  // $150 bounty to whoever referred a contractor into the $1,500 package
+  if (kind === "DISORGANIZED" && c.referredByToken) {
+    const ref = await prisma.contractorReference.findUnique({ where: { verificationToken: c.referredByToken } });
+    if (ref) {
+      await prisma.referral.create({ data: { referrerContractorId: ref.contractorId, kind: "BID_READY", refereeName: c.legalName, status: "PAID", reward: "BOUNTY_150", rewardAmount: 150 } });
+      await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERRAL_BOUNTY", title: "$150 referral bounty earned", body: `${c.legalName} started Concierge Bid-Ready through your referral.`, link: "/contractor/referrals", channels: ["IN_APP", "EMAIL"] });
+    }
+  }
+  await notify({ audience: "CONTRACTOR", contractorId, kind: "BID_READY_STARTED", title: "Bid-Ready intake started", body: "Our team will organize your W-9, insurance and license packet. Watch for an upload link.", channels: ["IN_APP", "EMAIL", "SMS"] });
+  await notify({ audience: "OPS_DIRECTOR", kind: "BID_READY_STARTED", title: `Bid-Ready purchase: ${c.legalName}`, body: `${usd(amount)} · ${kind.toLowerCase()} package`, link: "/admin" });
+  await audit(c.legalName, "bid_ready.purchased", "RevenueOrder", contractorId, { amount });
+  revalidatePath("/admin");
+  return { ok: true, amount };
 }

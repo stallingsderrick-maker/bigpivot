@@ -14,6 +14,7 @@ model User {
   name        String
   role        String       @default("CONTRACTOR")
   orgName     String?
+  escrowCredit Int         @default(0) // e.g. $100 First-Scope Escrow Credit for referred buyers
   createdAt   DateTime     @default(now())
   contractor  ContractorProfile?
   jobPostings JobPosting[]
@@ -175,6 +176,9 @@ model EscrowTransaction {
   releasedAt             DateTime?
   releaseReason          String?
   splitsJson             String     @default("[]")
+  creditApplied          Int        @default(0)
+  buyerRating            Int?
+  buyerReview            String?
   createdAt              DateTime   @default(now())
   proofs                 CompletionProof[]
   disputes               Dispute[]
@@ -207,6 +211,7 @@ model Dispute {
 
 model Spotlight {
   id           String            @id @default(cuid())
+  jobId        String?           @unique
   contractorId String
   contractor   ContractorProfile @relation(fields: [contractorId], references: [id], onDelete: Cascade)
   title        String
@@ -308,4 +313,34 @@ model SystemStatus {
   key       String   @id // e.g. "automations.lastRun", "bidFeed.lastOk"
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// Derrick's back-pocket modules he can silently publish onto Regina's /admin view
+model FeatureRollout {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+// Referral rewards ledger (two-sided growth loop)
+model Referral {
+  id                   String   @id @default(cuid())
+  referrerContractorId String
+  kind                 String // PEER_CONTRACTOR | BUYER | BID_READY
+  refereeName          String
+  status               String   @default("PENDING") // PENDING | VERIFIED | PAID
+  reward               String // FREE_MONTH | BOUNTY_150 | BUYER_CREDIT_100
+  rewardAmount         Int      @default(0)
+  createdAt            DateTime @default(now())
+}
+
+// Energy Pulse sends (scheduled + manual)
+model PulseRun {
+  id         String   @id @default(cuid())
+  kind       String
+  trigger    String // SCHEDULED | MANUAL
+  recipients Int
+  sample     String   @default("")
+  periodKey  String   @default("")
+  createdAt  DateTime @default(now())
 }

@@ -33,7 +33,7 @@ export function DemoRoleBar({ role }: { role: DemoRole }) {
         {privileged ? (
           <>
             <span className="rounded-full bg-gold-bright px-3 py-1 font-semibold text-slate-900">
-              Signed in: {role === "SUPER_ADMIN" ? "Derrick · Super Admin" : "Regina · Ops Director"}
+              Signed in: {role === "SUPER_ADMIN" ? "Derrick (Admin)" : "Regina (Admin)"}
             </span>
             <button onClick={() => start(() => logout())} className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20">
               <LogOut className="h-3.5 w-3.5" /> Sign out
@@ -41,7 +41,7 @@ export function DemoRoleBar({ role }: { role: DemoRole }) {
           </>
         ) : (
           <>
-            <Link href="/login?as=OPS_DIRECTOR" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20"><KeyRound className="h-3.5 w-3.5" /> Regina (Ops)</Link>
+            <Link href="/login?as=OPS_DIRECTOR" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20"><KeyRound className="h-3.5 w-3.5" /> Regina (Admin)</Link>
             <Link href="/login?as=SUPER_ADMIN" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20"><KeyRound className="h-3.5 w-3.5" /> Derrick (Admin)</Link>
           </>
         )}

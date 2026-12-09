@@ -60,23 +60,29 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 - Only `einMasked` (e.g. `**-***4821`) is stored and returned.
 - Use the public selectors in `src/lib/public.ts` for any data that leaves the server for public pages.
 
-## Roles (strict separation)
-| Role | How | Can access |
+## Roles & silent feature flags
+| Role | Login | Sees |
 |---|---|---|
-| `SUPER_ADMIN` (Derrick) | `/login` password → signed `bp_session` cookie | `/admin`, `/admin/revenue`, Co-Pilot drawer, pricing/settings, GitHub change requests, `/ops` |
-| `OPS_DIRECTOR` (Regina) | `/login` password | `/ops` only: compliance packets, reference checks, disputes, workshop. **No** pricing, code or Co-Pilot |
-| `CONTRACTOR`, `BUYER_MUNICIPAL`, `PUBLIC` | Demo role bar (`bp_role` cookie) | `/contractor`, `/buyer`, public pages |
+| `SUPER_ADMIN` (Derrick) | `/login` → signed `bp_session` | `/admin` (same "Admin Dashboard") **plus** the private Architect drawer (bottom-right, `Ctrl+Shift+D`) |
+| `OPS_DIRECTOR` (Regina, shown as "Admin") | `/login` | `/admin`: Compliance Queue, Verified Roster, Bid Digest, Workshop — plus any module Derrick has rolled out |
+| `CONTRACTOR`, `BUYER_MUNICIPAL`, `PUBLIC` | Demo role bar (`bp_role`) | `/contractor`, `/buyer`, public pages |
 
-Server actions must check roles with `requireRole()` from `src/lib/role.ts`. Privileged roles never come from `bp_role`.
+- Never show Regina lock icons, "restricted" labels or hints. Derrick-only UI must not be rendered in her DOM.
+- Back-pocket modules live in `src/lib/rollouts.ts` (`MODULES`). Access = `canUseModule(role, key)`: Derrick always, Regina only when `FeatureRollout.enabled`. Guard server actions with `requireModule(key)` and data with `/api/admin/data?module=key`.
+- Module UIs are in `src/components/modules/` and render both in the Architect drawer and as tabs on `/admin` once rolled out.
+- `/ops` redirects to `/admin`.
 
 ## Zero-touch engine
-- `src/lib/automations.ts` runs every 5 min (started in `src/instrumentation.ts`) and via `/api/cron`: auto-releases escrow after the inspection window, GL renewal reminders + auto-pause on expiry, sub-COI status, stalled-onboarding Bid-Ready offers, RFP coverage gaps, 24-hr closing alerts, trial conversion, dispute routing to Ops.
+- `src/lib/automations.ts` runs every 5 min (started in `src/instrumentation.ts`) and via `/api/cron`: auto-releases escrow after the inspection window, GL renewal reminders + auto-pause on expiry, sub-COI status, compliance nudges with 1-click `/checkout/bid-ready`, RFP coverage gaps, scheduled Energy Pulses (`src/lib/pulses.ts`), trial conversion, dispute routing (to Regina only if the Dispute Desk is rolled out, else Derrick).
+- Incentives: `Referral` ledger (free month per verified peer, Founding Detroit Pro at 3, $150 Bid-Ready bounty, $100 buyer escrow credit); 4★+ buyer approvals auto-publish `/showcase/[jobId]`; `/workshop/checkin` QR flow issues BIGPIVOT60.
 - Every important action writes `AuditEvent` (`src/lib/audit.ts`) and alerts go through `notify()` (`src/lib/notify.ts`, email/SMS simulated).
 - Anti-circumvention: contractor phone/last name/email masked (`src/lib/mask.ts`) until a deposit is funded; contact info typed into quotes is scrubbed.
 
-## Co-Pilot (Super Admin only)
+## Co-Pilot (Architect module `copilot`)
 - `src/lib/copilot.ts`: Claude (`claude-opus-5-5`) manual tool loop over platform tools; full history persisted in `CopilotMessage` and replayed append-only. Without `ANTHROPIC_API_KEY` it uses the built-in demo brain.
-- It never changes anything directly: `propose_setting_change` / `propose_code_change` create `ChangeRequest`s that Derrick approves. Approved code changes become GitHub issues mentioning `@claude` (`.github/workflows/claude.yml`).
+- Every message carries page context (route, filters, heading, active tab) and live DB counts.
+- It never changes anything directly: `propose_*` tools create `ChangeRequest`s (kinds `SETTING`, `ACTION`, `CODE`) shown as 1-click confirmation cards. `ACTION`s run shared logic in `src/lib/ops.ts`. Confirmed `CODE` requests open a GitHub PR with the spec and an `@claude` comment (`src/lib/github.ts`, `.github/workflows/claude.yml`); without `GITHUB_TOKEN` a simulated PR preview is shown.
+- Regina's threads/cards (when rolled out) are separate from Derrick's (`regina*` thread ids, `createdBy`).
 - Live fees/prices live in `PlatformSetting` (`src/lib/settings.ts`); never hard-code fee percentages in UI.
 
 ## Stack

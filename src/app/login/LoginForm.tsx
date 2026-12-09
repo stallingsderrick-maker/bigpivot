@@ -15,8 +15,8 @@ export function LoginForm({ initial, demoHint }: { initial: "SUPER_ADMIN" | "OPS
         <form action={action} className="mt-6 space-y-4">
           <div className="grid grid-cols-2 gap-2">
             {[
-              { k: "SUPER_ADMIN" as const, n: "Derrick", t: "Super Admin", i: ShieldCheck },
-              { k: "OPS_DIRECTOR" as const, n: "Regina", t: "Ops Director", i: ClipboardCheck },
+              { k: "SUPER_ADMIN" as const, n: "Derrick", t: "Admin", i: ShieldCheck },
+              { k: "OPS_DIRECTOR" as const, n: "Regina", t: "Admin", i: ClipboardCheck },
             ].map((o) => (
               <button type="button" key={o.k} onClick={() => setRole(o.k)} className={`rounded-xl border-2 p-3 text-left ${role === o.k ? "border-brand bg-blue-50" : "border-slate-200"}`}>
                 <o.i className="h-5 w-5 text-brand" />

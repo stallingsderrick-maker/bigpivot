@@ -28,7 +28,7 @@ const contractors: C[] = [
 ];
 
 async function main() {
-  for (const m of ["notification", "auditEvent", "copilotMessage", "changeRequest", "userPreference", "systemStatus", "platformSetting", "revenueOrder", "spotlight", "dispute", "completionProof", "teamMember"] as const) {
+  for (const m of ["notification", "auditEvent", "copilotMessage", "changeRequest", "userPreference", "systemStatus", "platformSetting", "revenueOrder", "spotlight", "dispute", "completionProof", "teamMember", "featureRollout", "referral", "pulseRun"] as const) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (prisma as any)[m].deleteMany();
   }
@@ -180,6 +180,19 @@ async function main() {
   const ckEsc = await mkEscrow(ckDone.id, corktown.id, 11800, { status: "RELEASED", releasedAt: d(-3), releaseReason: "BUYER_APPROVED", createdAt: d(-24) });
   await prisma.completionProof.create({ data: { escrowId: ckEsc.id, beforeImage: art("Before: 1980s leasing counter", "#64748b", "#1e293b"), afterImage: art("After: ADA counter + lever hardware", "#d97706", "#1e3a8a"), note: "Punch list complete." } });
   await prisma.jobPosting.update({ where: { id: j1.id }, data: { requiresSection3: true, buildingType: "PUBLIC_HOUSING", fundingSource: "HUD_CAPITAL_FUND" } });
+
+  // Referral rewards ledger for the demo contractor (2 of 3 toward Founding Detroit Pro)
+  await prisma.referral.createMany({ data: [
+    { referrerContractorId: corktown.id, kind: "PEER_CONTRACTOR", refereeName: "Midtown SecureTech Inc.", status: "VERIFIED", reward: "FREE_MONTH", createdAt: d(-40) },
+    { referrerContractorId: corktown.id, kind: "PEER_CONTRACTOR", refereeName: "Packard Plaza Construction Corp.", status: "VERIFIED", reward: "FREE_MONTH", createdAt: d(-22) },
+    { referrerContractorId: corktown.id, kind: "PEER_CONTRACTOR", refereeName: "Hamtramck Heating & Air LLC", status: "PENDING", reward: "FREE_MONTH", createdAt: d(-6) },
+    { referrerContractorId: corktown.id, kind: "BID_READY", refereeName: "Wolverine Power & Light LLC", status: "PAID", reward: "BOUNTY_150", rewardAmount: 150, createdAt: d(-37) },
+    { referrerContractorId: corktown.id, kind: "BUYER", refereeName: "Woodward Property Partners", status: "VERIFIED", reward: "BUYER_CREDIT_100", rewardAmount: 100, createdAt: d(-30) },
+  ] });
+  await prisma.contractorProfile.update({ where: { id: corktown.id }, data: { referralCredits: 2 } });
+  const ham = await prisma.contractorProfile.findFirst({ where: { legalName: "Hamtramck Heating & Air LLC" } });
+  const ckRef = await prisma.contractorReference.findFirst({ where: { contractorId: corktown.id } });
+  if (ham && ckRef) await prisma.contractorProfile.update({ where: { id: ham.id }, data: { referredByToken: ckRef.verificationToken } });
 
   // Prime-to-sub teaming on the DHC ADA bid
   const primeBid = await prisma.bidSubmission.findFirst({ where: { jobId: j1.id, contractorId: corktown.id } });
