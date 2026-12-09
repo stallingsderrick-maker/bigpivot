@@ -10,12 +10,20 @@ services:
     startCommand: npm run start:demo
     healthCheckPath: /api/live
     autoDeploy: true
-    # Step 2 (after the service is on Starter): persistent disk for comments/approvals/settings.
-    # Render rejects disks while the service is still on the free plan, so this is added separately.
+    # Persistent storage: keeps comments, approvals, settings and test data across restarts
+    # (requires a paid instance — the plan was upgraded first because Render rejects disks on free)
+    disk:
+      name: bigpivot-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: DEMO_MODE
+        value: "true"
+      - key: DATA_DIR
+        value: /var/data
+      - key: KEEP_DATA
         value: "true"
       - key: SESSION_SECRET
         generateValue: true
