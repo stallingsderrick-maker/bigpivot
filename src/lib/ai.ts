@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ensureSecretEnv } from "./secrets";
+import { ensureSecretEnv, redactSecrets } from "./secrets";
 
 ensureSecretEnv();
 
@@ -29,7 +29,7 @@ export async function quickDraft(prompt: string): Promise<string | null> {
     const text = res.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n").trim();
     return text || null;
   } catch (e) {
-    console.error("[ai.quickDraft]", e instanceof Error ? e.message : e);
+    console.error("[ai.quickDraft]", redactSecrets(e instanceof Error ? e.message : String(e)));
     return null;
   }
 }

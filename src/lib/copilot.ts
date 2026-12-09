@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { redactSecrets } from "./secrets";
 import { prisma } from "./prisma";
 import { MODEL, aiAvailable, claude } from "./ai";
 import { forecast, revenueSnapshot } from "./revenue";
@@ -315,7 +316,7 @@ export async function chat(threadId: string, text: string, ctx: PageContext, ask
         const out = await executeTool(block.name, (block.input ?? {}) as Record<string, unknown>, threadId);
         results.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify(out).slice(0, 60_000) });
       } catch (e) {
-        results.push({ type: "tool_result", tool_use_id: block.id, content: `Error: ${e instanceof Error ? e.message : "failed"}`, is_error: true });
+        results.push({ type: "tool_result", tool_use_id: block.id, content: `Error: ${redactSecrets(e instanceof Error ? e.message : "failed")}`, is_error: true });
       }
     }
     messages.push({ role: "user", content: results });

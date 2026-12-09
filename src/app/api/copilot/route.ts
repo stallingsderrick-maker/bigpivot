@@ -1,4 +1,5 @@
 import { getRole } from "@/lib/role";
+import { friendlyAiError, redactSecrets } from "@/lib/secrets";
 import { chat, loadThread, type PageContext } from "@/lib/copilot";
 import { canUseModule } from "@/lib/rollouts";
 import { prisma } from "@/lib/prisma";
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     const r = await chat(role === "SUPER_ADMIN" ? t : t.startsWith("regina") ? t : `regina-${t}`, text.trim().slice(0, 4000), context ?? {}, role === "SUPER_ADMIN" ? "Derrick" : "Regina");
     return Response.json(r);
   } catch (e) {
-    console.error("[copilot]", e);
-    return Response.json({ error: e instanceof Error ? e.message : "Co-Pilot failed" }, { status: 500 });
+    console.error("[copilot]", redactSecrets(e instanceof Error ? e.message : String(e)));
+    return Response.json({ error: friendlyAiError(e) }, { status: 500 });
   }
 }
