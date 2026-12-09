@@ -99,5 +99,5 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 - `npm run dev` — dev server on http://localhost:3000
 - `npm run build` — must pass with zero TS/build errors
 - `npm run db:seed` — wipe and reload Detroit demo data (`predev`/`prebuild` auto-create, auto-rebuild on schema conflicts, and reseed when `prisma/seed-version.txt` changes — bump it whenever seed data or schema changes)
-- `render.yaml` — permanent demo on Render (free plan, `npm run start:demo`, liveness at `/api/live`, SQLite resets to seed data on restart). `DEMO_MODE` (default on) shows the sample-data banner; set `DEMO_MODE=false` only for a real launch.
+- `render.yaml` — permanent demo on Render (Starter plan + 1 GB disk at `/var/data`; `scripts/start-demo.sh` symlinks `prisma/dev.db` to the disk when `DATA_DIR` is set; `KEEP_DATA=true` means never wipe/reseed existing data, schema changes applied in place; liveness at `/api/live`). `DEMO_MODE` (default on) shows the sample-data banner; set `DEMO_MODE=false` only for a real launch.
 - `.devcontainer/` — zero-touch GitHub Codespaces: `start.sh` runs on every start (git pull, reinstall if the lockfile changed), then the app seeds and opens on port 3000. Share link uses `.devcontainer/bigpivot/devcontainer.json`

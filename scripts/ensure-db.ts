@@ -21,11 +21,20 @@ function push(): boolean {
   }
 }
 
+// KEEP_DATA=true (persistent hosting): never wipe — apply schema changes in place and only
+// seed a brand-new, empty database.
+const KEEP = process.env.KEEP_DATA === "true";
+
 async function main() {
   if (!push()) {
-    console.log("[ensure-db] Rebuilding the demo database for this version…");
-    for (const f of [DB, `${DB}-journal`]) if (existsSync(f)) rmSync(f);
-    run("npx prisma db push --skip-generate");
+    if (KEEP) {
+      console.log("[ensure-db] Applying schema change in place (keeping existing data)…");
+      run("npx prisma db push --skip-generate --accept-data-loss");
+    } else {
+      console.log("[ensure-db] Rebuilding the demo database for this version…");
+      for (const f of [DB, `${DB}-journal`]) if (existsSync(f)) rmSync(f);
+      run("npx prisma db push --skip-generate");
+    }
   }
   const prisma = new PrismaClient();
   try {
@@ -40,11 +49,11 @@ async function main() {
     if (count === 0) {
       console.log("[ensure-db] Empty database — loading Detroit demo data…");
       run("npx tsx prisma/seed.ts");
-    } else if (have !== want) {
+    } else if (have !== want && !KEEP) {
       console.log(`[ensure-db] New demo data for this version (${have ?? "old"} → ${want}) — reloading…`);
       run("npx tsx prisma/seed.ts");
     } else {
-      console.log(`[ensure-db] Database ready (${count} contractor profiles).`);
+      console.log(`[ensure-db] Database ready (${count} contractor profiles)${KEEP ? " — persistent data kept" : ""}.`);
     }
   } finally {
     await prisma.$disconnect();

@@ -24,7 +24,7 @@ Stop the codespace when you're done (github.com/codespaces) to save your free ho
 
 Everything else is automatic: the repo, branch, build, start command, health check, session secret and demo data are pre-set in `render.yaml`, and every push to `claude/bigpivot-mvp` redeploys the site.
 
-Good to know (free plan): it sleeps after ~15 minutes without visitors (the next visit takes about a minute to wake), and demo data resets to the clean Detroit sample data on each restart. A gold **DEMO** banner shows on every page.
+Plan: **Starter (~$7/mo) with a 1 GB disk** — always on (no sleeping) and your data (comments, approvals, settings, test activity) is kept across restarts and updates. Add a payment method in Render → Billing first. A gold **DEMO** banner shows on every page.
 
 ## Run on your own computer
 

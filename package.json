@@ -12,7 +12,7 @@
     "postinstall": "prisma generate",
     "predev": "prisma generate && tsx scripts/ensure-db.ts",
     "prebuild": "prisma generate && tsx scripts/ensure-db.ts",
-    "start:demo": "tsx scripts/ensure-db.ts && next start"
+    "start:demo": "bash scripts/start-demo.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

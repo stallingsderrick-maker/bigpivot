@@ -1,19 +1,28 @@
-# Render Blueprint: permanent demo of Big Pivot / Sedart Trades Marketplace.
+# Render Blueprint: permanent demo of Big Pivot / Sedart Trades Marketplace (Starter plan + 1 GB disk).
 # Render dashboard → New → Blueprint → pick this repo + branch claude/bigpivot-mvp.
 services:
   - type: web
     name: bigpivot-demo
     runtime: node
-    plan: free
+    plan: starter # ~$7/mo — always on, no sleeping; required for a persistent disk
     branch: claude/bigpivot-mvp
     buildCommand: npm ci && npm run build
     startCommand: npm run start:demo
     healthCheckPath: /api/live
     autoDeploy: true
+    # Persistent storage: keeps comments, approvals, settings and test data across restarts
+    disk:
+      name: bigpivot-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: DEMO_MODE
+        value: "true"
+      - key: DATA_DIR
+        value: /var/data
+      - key: KEEP_DATA
         value: "true"
       - key: SESSION_SECRET
         generateValue: true
