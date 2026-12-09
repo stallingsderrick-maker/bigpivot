@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, GitPullRequest, Loader2, MessageSquarePlus, Send } from "lucide-react";
+import { Check, GitPullRequest, Headphones, Loader2, MessageSquarePlus, Mic, MicOff, Send, Volume2, VolumeX, Wand2 } from "lucide-react";
+import { speakable, useDictation, useSpeaker } from "@/components/voice/useVoice";
 import { decideChangeRequest } from "@/app/actions";
 import { renderMarkdown } from "./markdown";
 
@@ -22,7 +23,9 @@ const STARTERS = [
 function pageContext(pathname: string, params: URLSearchParams) {
   const h1 = typeof document !== "undefined" ? document.querySelector("main h1")?.textContent ?? "" : "";
   const activeTab = typeof document !== "undefined" ? document.querySelector("[data-active-tab]")?.getAttribute("data-active-tab") ?? "" : "";
-  return { path: pathname, filters: Object.fromEntries(params.entries()), heading: h1, title: typeof document !== "undefined" ? document.title : "", activeTab };
+  // A short snapshot of what's on screen, so "change this section" makes sense to the Co-Pilot
+  const visible = typeof document !== "undefined" ? (document.querySelector("main")?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 1500) : "";
+  return { path: pathname, filters: Object.fromEntries(params.entries()), heading: h1, title: typeof document !== "undefined" ? document.title : "", activeTab, visible };
 }
 
 export function CopilotChat({ compact = false, onBadge }: { compact?: boolean; onBadge?: (n: number) => void }) {
@@ -39,6 +42,19 @@ export function CopilotChat({ compact = false, onBadge }: { compact?: boolean; o
   const params = useSearchParams();
   const router = useRouter();
   const endRef = useRef<HTMLDivElement>(null);
+  const [convo, setConvo] = useState(false); // hands-free conversation mode
+  const [voiceOut, setVoiceOut] = useState(false); // speak replies
+  const convoRef = useRef(false);
+  useEffect(() => { convoRef.current = convo; }, [convo]);
+  const speaker = useSpeaker();
+  const sendRef = useRef<(t: string) => Promise<void>>(async () => {});
+  const dictation = useDictation({
+    onInterim: (t) => setInput(t),
+    onFinal: (t) => {
+      if (/^(stop|stop listening|end conversation|goodbye|that's all)\.?$/i.test(t.trim())) { setConvo(false); setInput(""); speaker.speak("Okay, I'll stop listening."); return; }
+      void sendRef.current(t);
+    },
+  });
 
   const load = useCallback(async (t: string) => {
     const r = await fetch(`/api/copilot?thread=${encodeURIComponent(t)}`, { cache: "no-store" });
@@ -71,11 +87,23 @@ export function CopilotChat({ compact = false, onBadge }: { compact?: boolean; o
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Co-Pilot error");
       await load(thread);
+      if (voiceOut || convoRef.current) {
+        speaker.speak(speakable(j.reply ?? ""), () => { if (convoRef.current) dictation.start(); });
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong");
     } finally {
       setBusy(false);
     }
+  }
+
+  useEffect(() => { sendRef.current = send; });
+
+  function toggleConvo() {
+    if (convo) { setConvo(false); dictation.stop(); speaker.cancel(); return; }
+    setConvo(true);
+    setVoiceOut(true);
+    speaker.speak("I'm listening. Tell me what you'd like to change or ask.", () => dictation.start());
   }
 
   function decide(id: string, approve: boolean) {
@@ -118,8 +146,25 @@ export function CopilotChat({ compact = false, onBadge }: { compact?: boolean; o
         <div ref={endRef} />
       </div>
       {toast && <div className="mx-3 mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">{toast}</div>}
-      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="flex gap-2 border-t border-slate-200 p-3">
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask, plan, or request a change…" className="input" disabled={busy} />
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200 px-3 pt-2 text-xs">
+        <button type="button" onClick={toggleConvo} disabled={!dictation.supported} title={dictation.supported ? "Talk hands-free: I listen, answer out loud, then listen again" : "Voice needs Chrome or Edge"}
+          className={`flex items-center gap-1 rounded-full px-3 py-1 font-semibold ${convo ? "bg-red-600 text-white" : "bg-navy text-white"} disabled:opacity-40`}>
+          <Headphones className="h-3.5 w-3.5" /> {convo ? (dictation.listening ? "Listening… (tap to end)" : speaker.speaking ? "Speaking… (tap to end)" : "Conversation on") : "Conversation mode"}
+        </button>
+        <button type="button" onClick={() => { if (voiceOut) speaker.cancel(); setVoiceOut((v) => !v); }} className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-slate-600" title="Read replies out loud">
+          {voiceOut ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />} {voiceOut ? "Voice on" : "Voice off"}
+        </button>
+        <button type="button" onClick={() => setInput((v) => (v.startsWith("Request a change:") ? v : `Request a change: ${v}`))} className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-slate-600" title="Describe a change to this page; it becomes a change request for your approval">
+          <Wand2 className="h-3.5 w-3.5" /> Request a change
+        </button>
+      </div>
+      {dictation.error && <p className="px-3 pt-1 text-xs text-red-600">{dictation.error}</p>}
+      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="flex gap-2 p-3">
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={dictation.listening ? "Listening…" : "Ask, plan, or request a change…"} className="input" disabled={busy} />
+        <button type="button" onClick={() => (dictation.listening ? dictation.stop() : dictation.start())} disabled={busy || !dictation.supported}
+          className={`btn-secondary px-3 ${dictation.listening ? "border-red-400 text-red-600" : ""}`} aria-label={dictation.listening ? "Stop listening" : "Speak"} title={dictation.supported ? "Speak your message" : "Voice needs Chrome or Edge"}>
+          {dictation.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+        </button>
         <button disabled={busy || !input.trim()} className="btn-primary px-3" aria-label="Send"><Send className="h-4 w-4" /></button>
       </form>
     </div>

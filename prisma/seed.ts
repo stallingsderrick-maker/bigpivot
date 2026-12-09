@@ -29,7 +29,7 @@ const contractors: C[] = [
 ];
 
 async function main() {
-  for (const m of ["notification", "auditEvent", "copilotMessage", "changeRequest", "userPreference", "systemStatus", "platformSetting", "revenueOrder", "spotlight", "dispute", "completionProof", "teamMember", "featureRollout", "referral", "pulseRun"] as const) {
+  for (const m of ["notification", "auditEvent", "copilotMessage", "changeRequest", "userPreference", "systemStatus", "platformSetting", "revenueOrder", "spotlight", "dispute", "completionProof", "teamMember", "featureRollout", "referral", "pulseRun", "feedback"] as const) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (prisma as any)[m].deleteMany();
   }

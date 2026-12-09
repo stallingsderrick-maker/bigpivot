@@ -7,6 +7,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Suspense } from "react";
 import { ArchitectLoader } from "@/components/architect/ArchitectLoader";
+import { CommentsButton } from "@/components/comments/CommentsButton";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { radarItems } from "@/lib/radar";
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>
           </div>
         </footer>
+        {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <CommentsButton canMakeRequests={role === "SUPER_ADMIN"} />}
         {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectLoader badge={badge} /></Suspense>}
       </body>
     </html>

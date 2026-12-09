@@ -580,3 +580,48 @@ export async function purchaseBidReady(contractorId: string, kind: "ORGANIZED" |
   revalidatePath("/admin");
   return { ok: true, amount };
 }
+
+// ---------------------------------------------------------------- admin page comments
+async function adminName() {
+  const role = await getRole();
+  if (role !== "SUPER_ADMIN" && role !== "OPS_DIRECTOR") throw new Error("Not available.");
+  return { role, name: role === "SUPER_ADMIN" ? "Derrick" : "Regina" };
+}
+
+export async function listComments() {
+  await adminName();
+  return prisma.feedback.findMany({ orderBy: { createdAt: "desc" }, take: 200 });
+}
+
+export async function addComment(input: { pagePath: string; pageTitle: string; body: string }) {
+  const { name } = await adminName();
+  const body = input.body.trim().slice(0, 2000);
+  if (!body) return { ok: false, error: "Write a comment first." };
+  const c = await prisma.feedback.create({ data: { author: name, pagePath: input.pagePath.slice(0, 300) || "/", pageTitle: input.pageTitle.slice(0, 200), body } });
+  if (name === "Regina") await notify({ audience: "SUPER_ADMIN", kind: "PAGE_COMMENT", title: `Regina commented on ${c.pagePath}`, body: body.slice(0, 200), link: c.pagePath });
+  await audit(name, "comment.added", "Feedback", c.id, { page: c.pagePath });
+  return { ok: true };
+}
+
+export async function setCommentStatus(id: string, status: "OPEN" | "PLANNED" | "DONE" | "DISMISSED") {
+  const { name } = await adminName();
+  await prisma.feedback.update({ where: { id }, data: { status } });
+  await audit(name, "comment.status", "Feedback", id, { status });
+  return { ok: true };
+}
+
+export async function commentToChangeRequest(id: string) {
+  await requireRole("SUPER_ADMIN");
+  const c = await prisma.feedback.findUnique({ where: { id } });
+  if (!c) return { ok: false, error: "Comment not found." };
+  const cr = await prisma.changeRequest.create({
+    data: {
+      kind: "CODE", createdBy: "Derrick", title: c.body.slice(0, 80),
+      spec: `## Request (from a page comment by ${c.author})\n${c.body}\n\n## Page\n${c.pagePath}${c.pageTitle ? ` — ${c.pageTitle}` : ""}\n\n## Acceptance criteria\n- Matches the white / municipal blue / gold design system\n- Works on mobile and desktop\n- \`npm run build\` passes`,
+    },
+  });
+  await prisma.feedback.update({ where: { id }, data: { status: "PLANNED", changeRequestId: cr.id } });
+  await audit("Derrick", "comment.to_change_request", "ChangeRequest", cr.id, { commentId: id });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

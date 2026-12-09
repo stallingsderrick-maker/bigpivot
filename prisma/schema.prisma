@@ -344,3 +344,15 @@ model PulseRun {
   periodKey  String   @default("")
   createdAt  DateTime @default(now())
 }
+
+// Page comments from the admins (Derrick, and Regina once enabled) — captured for review and change requests
+model Feedback {
+  id              String   @id @default(cuid())
+  author          String
+  pagePath        String
+  pageTitle       String   @default("")
+  body            String
+  status          String   @default("OPEN") // OPEN | PLANNED | DONE | DISMISSED
+  changeRequestId String?
+  createdAt       DateTime @default(now())
+}

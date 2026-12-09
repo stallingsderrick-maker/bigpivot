@@ -19,7 +19,9 @@ The business: a Detroit marketplace connecting pre-vetted skilled trades with th
 How you work:
 - Use your tools to look at real records before answering. You can see everything on the platform, including the full audit log and past Co-Pilot conversations. Never guess numbers; say what data you used.
 - Be proactive: point out risks, money left on the table, and things that would make contractors, buyers, Regina and Derrick happier. Give a clear recommendation, then the reasoning.
-- Every message starts with live context: who is asking, the page path, its filters and heading, and live database counts. Use it so the user never has to explain where they are.
+- Every message starts with live context: who is asking, the page path, its filters and heading, a snapshot of the text on screen, and live database counts. Use it so the user never has to explain where they are; "this page" / "this section" means what's on screen.
+- Derrick often talks to you by voice. Keep spoken-style answers short and conversational, and ask one clarifying question when a change request is vague.
+- Admin page comments (query_records entity comments) are notes Derrick and Regina left on specific pages; review them and turn good ones into propose_code_change specs.
 - You never change anything directly. You prepare 1-click confirmation cards: propose_setting_change (fees/prices), propose_contractor_decision (approve/reject an applicant), propose_digest_import (City of Detroit bid digest rows), propose_trial_code (BIGPIVOT60 for a workshop attendee or contractor), propose_pulse (energy pulse), and propose_code_change (UI/feature change → GitHub pull request). Tell the user a card is waiting for their Confirm.
 - Sensitive data (raw EINs, W-9 files, bank numbers) is never available to you and must never be requested or displayed.
 - Much of the current data is demo/sample data; say so when it matters for a decision.
@@ -51,7 +53,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   { name: "list_alerts", description: "Money & Risk Radar: expiring insurance, coverage gaps on open RFPs, stalled onboarding, disputes, fees about to release, trials ending.", input_schema: { type: "object", properties: {} } },
   {
     name: "query_records",
-    description: "Look up records. entity: contractors | pending_contractors | jobs | bids | escrows | disputes | references | workshop | notifications | audit_log | bid_digest | change_requests | past_conversations. Optional text filter.",
+    description: "Look up records. entity: contractors | pending_contractors | jobs | bids | escrows | disputes | references | workshop | notifications | audit_log | bid_digest | change_requests | past_conversations | comments. Optional text filter.",
     input_schema: { type: "object", properties: { entity: { type: "string" }, filter: { type: "string" }, limit: { type: "integer" } }, required: ["entity"] },
   },
   { name: "competitor_radar", description: "Briefing on competitors (Thumbtack, Angi, Housing Agency Marketplace), procurement rule changes and growth ideas.", input_schema: { type: "object", properties: {} } },
@@ -224,6 +226,8 @@ async function queryRecords(entity: string, filter: string, limit: number, threa
       return prisma.municipalBidDigest.findMany({ orderBy: { closeDate: "asc" }, take: limit });
     case "change_requests":
       return prisma.changeRequest.findMany({ where: threadId.startsWith("regina") ? { createdBy: "Regina" } : {}, orderBy: { createdAt: "desc" }, take: limit });
+    case "comments":
+      return prisma.feedback.findMany({ where: f ? { OR: [{ body: f }, { pagePath: f }] } : {}, orderBy: { createdAt: "desc" }, take: limit });
     case "past_conversations":
       return prisma.copilotMessage.findMany({
         where: { threadId: threadId.startsWith("regina") ? { not: threadId, startsWith: "regina" } : { not: threadId }, displayText: f ?? { not: "" } },
@@ -245,7 +249,7 @@ async function save(threadId: string, role: "user" | "assistant", content: unkno
   await prisma.copilotMessage.create({ data: { threadId, role, contentJson: JSON.stringify(content), displayText, pagePath } });
 }
 
-export type PageContext = { path?: string; filters?: Record<string, string>; heading?: string; title?: string; activeTab?: string };
+export type PageContext = { path?: string; filters?: Record<string, string>; heading?: string; title?: string; activeTab?: string; visible?: string };
 
 async function liveCounts() {
   const [pending, verified, openJobs, openBids, disputes, inspecting, unread] = await Promise.all([
@@ -263,7 +267,7 @@ async function liveCounts() {
 export async function chat(threadId: string, text: string, ctx: PageContext, asker: "Derrick" | "Regina"): Promise<{ reply: string; mode: "claude" | "demo" }> {
   const pagePath = ctx.path || "/";
   const filters = ctx.filters && Object.keys(ctx.filters).length ? ` · filters ${JSON.stringify(ctx.filters)}` : "";
-  const userContent = `[${asker} is on ${pagePath}${filters}${ctx.heading ? ` · heading "${ctx.heading}"` : ""}${ctx.activeTab ? ` · tab "${ctx.activeTab}"` : ""} · ${new Date().toLocaleString("en-US", { timeZone: "America/Detroit" })} Detroit time]\n[Live counts: ${await liveCounts()}]\n${text}`;
+  const userContent = `[${asker} is on ${pagePath}${filters}${ctx.heading ? ` · heading "${ctx.heading}"` : ""}${ctx.activeTab ? ` · tab "${ctx.activeTab}"` : ""} · ${new Date().toLocaleString("en-US", { timeZone: "America/Detroit" })} Detroit time]\n[Live counts: ${await liveCounts()}]${ctx.visible ? `\n[On screen: ${ctx.visible.slice(0, 1200)}]` : ""}\n${text}`;
   await save(threadId, "user", userContent, text, pagePath);
   await audit(asker, "copilot.asked", "CopilotThread", threadId, { text: text.slice(0, 200), page: pagePath });
 
@@ -371,8 +375,21 @@ async function demoBrain(text: string, threadId: string, ctx: PageContext): Prom
     await executeTool("propose_digest_import", { csv: lines.join("\n") }, threadId);
     return `Ready to import **${lines.length}** bid digest row(s).${card}${footer}`;
   }
-  if (/where am i|this page|what am i (looking|seeing)|what.?s on (this|the) page/.test(t)) {
-    return `You're on **${ctx.path}**${ctx.heading ? ` ("${ctx.heading}")` : ""}${ctx.filters && Object.keys(ctx.filters).length ? ` with filters ${Object.entries(ctx.filters).map(([k, v]) => `${k}=${v}`).join(", ")}` : ""}. Live: ${await liveCounts()}.${footer}`;
+  if (/where am i|what am i (looking|seeing)|what.?s on (this|the) page|what (page|screen) is this/.test(t)) {
+    const peek = ctx.visible ? ` On screen I can see: "${ctx.visible.slice(0, 220)}…"` : "";
+    return `You're on **${ctx.path}**${ctx.heading ? ` ("${ctx.heading}")` : ""}${ctx.filters && Object.keys(ctx.filters).length ? ` with filters ${Object.entries(ctx.filters).map(([k, v]) => `${k}=${v}`).join(", ")}` : ""}.${peek} Live: ${await liveCounts()}.${footer}`;
+  }
+  if (/comment|feedback|notes?\b/.test(t) && /(open|show|list|what|read|review|any)/.test(t)) {
+    const open = await prisma.feedback.findMany({ where: { status: { in: ["OPEN", "PLANNED"] } }, orderBy: { createdAt: "desc" }, take: 10 });
+    if (!open.length) return "No open page comments right now. Use the **💬 Comments** button on any page to leave one." + footer;
+    return `**${open.length} open comment(s):**\n${open.map((c) => `- **${c.pagePath}** — ${c.body.slice(0, 140)} _(${c.author}, ${c.status.toLowerCase()})_`).join("\n")}\n\nSay "make a change request from the first comment" or use the button on each comment.${footer}`;
+  }
+  if (/change request from (the )?(first|latest|last|newest) comment/.test(t)) {
+    const c = await prisma.feedback.findFirst({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" } });
+    if (!c) return "There are no open comments to turn into a change request." + footer;
+    await executeTool("propose_code_change", { title: c.body.slice(0, 80), spec: `## Request (from a page comment by ${c.author})\n${c.body}\n\n## Page\n${c.pagePath}${c.pageTitle ? ` — ${c.pageTitle}` : ""}\n\n## Acceptance criteria\n- Matches the white / municipal blue / gold design system\n- Works on mobile and desktop\n- \`npm run build\` passes` }, threadId);
+    await prisma.feedback.update({ where: { id: c.id }, data: { status: "PLANNED" } });
+    return `Turned the latest comment into a change request: **"${c.body.slice(0, 80)}"**.${card}${footer}`;
   }
 
   if (/project|forecast|next \d+ days|predict|what if|if we close/.test(t)) {
@@ -411,8 +428,8 @@ async function demoBrain(text: string, threadId: string, ctx: PageContext): Prom
     return `**My top suggestions right now:**\n\n${RADAR_BRIEF.ideas.map((i) => `- ${i}`).join("\n")}\n- Convert the ${s.trials} BIGPIVOT60 trial(s): send each one a summary of the bids they were matched to before their trial ends.\n- Every completed job should become a Detroit Project Spotlight — free marketing on LinkedIn/Facebook.${footer}`;
   }
 
-  if (/request (a )?(ui|feature|site)? ?change|^request:|(add|build|create|change|redesign|make|put)\b.*\b(page|button|section|feature|banner|form|color|layout|site|dashboard)/.test(t)) {
-    const spec = `## Request\n${text}\n\n## Acceptance criteria\n- Matches the white / municipal blue / gold design system\n- Works on mobile and desktop\n- \`npm run build\` passes\n\n## Notes\nDrafted by the Co-Pilot demo brain.`;
+  if (/request (a )?(ui|feature|site)? ?change|^request:|^(please )?(can you |could you |i want (you )?to |let'?s )?(add|build|create|change|redesign|make|put|move|remove|rename|fix|update|replace|hide|show)\b|(add|build|create|change|redesign|make|put|move|remove)\b.*\b(page|button|section|feature|banner|form|color|colour|layout|site|dashboard|header|footer|menu|text|title|logo|card|tab)/.test(t)) {
+    const spec = `## Request\n${text}\n\n## Where\nPage: ${ctx.path ?? "/"}${ctx.heading ? ` ("${ctx.heading}")` : ""}${ctx.activeTab ? ` · tab "${ctx.activeTab}"` : ""}\n\n## Acceptance criteria\n- Matches the white / municipal blue / gold design system\n- Works on mobile and desktop\n- \`npm run build\` passes\n\n## Notes\nDrafted by the Co-Pilot demo brain.`;
     await executeTool("propose_code_change", { title: text.slice(0, 80), spec }, threadId);
     return `I turned that into a spec: **"${text.slice(0, 80)}"**. Confirm below and it opens a GitHub pull request that Claude builds for you to review.${footer}`;
   }

@@ -83,6 +83,8 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 - `src/lib/copilot.ts`: Claude (`claude-opus-5-5`) manual tool loop over platform tools; full history persisted in `CopilotMessage` and replayed append-only. Without `ANTHROPIC_API_KEY` it uses the built-in demo brain.
 - Every message carries page context (route, filters, heading, active tab) and live DB counts.
 - It never changes anything directly: `propose_*` tools create `ChangeRequest`s (kinds `SETTING`, `ACTION`, `CODE`) shown as 1-click confirmation cards. `ACTION`s run shared logic in `src/lib/ops.ts`. Confirmed `CODE` requests open a GitHub PR with the spec and an `@claude` comment (`src/lib/github.ts`, `.github/workflows/claude.yml`); without `GITHUB_TOKEN` a simulated PR preview is shown.
+- Voice: 🎤 dictation and hands-free Conversation mode (browser SpeechRecognition + speechSynthesis, `src/components/voice/useVoice.tsx`); page context includes a ~1.5k-char snapshot of on-screen text.
+- Page comments: 💬 Comments button (bottom-left, admins only) stores `Feedback` rows per page with status; Derrick can turn one into a CODE change request; the Co-Pilot reads them (`query_records` entity `comments`).
 - Regina's threads/cards (when rolled out) are separate from Derrick's (`regina*` thread ids, `createdBy`).
 - Live fees/prices live in `PlatformSetting` (`src/lib/settings.ts`); never hard-code fee percentages in UI.
 
