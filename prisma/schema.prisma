@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// Roles: ADMIN | CONTRACTOR | BUYER_MUNICIPAL | BUYER_COMMERCIAL (SQLite has no enums)
+model User {
+  id          String              @id @default(cuid())
+  email       String              @unique
+  name        String
+  role        String              @default("CONTRACTOR")
+  orgName     String?
+  createdAt   DateTime            @default(now())
+  contractor  ContractorProfile?
+  jobPostings JobPosting[]
+}
+
+model ContractorProfile {
+  id                        String                @id @default(cuid())
+  userId                    String?               @unique
+  user                      User?                 @relation(fields: [userId], references: [id])
+  legalName                 String
+  dbaName                   String?
+  entityType                String // LLC | CORPORATION | S_CORP
+  primaryTrade              String
+  einMasked                 String
+  laraLicenseNumber         String
+  laraVerified              Boolean               @default(false)
+  glCoverageAmount          Int
+  glExpiresAt               DateTime
+  additionalInsuredEntities String                @default("")
+  usesSubcontractors        Boolean               @default(false)
+  hasPerformanceBond        Boolean               @default(false)
+  davisBaconReady           Boolean               @default(false)
+  hudCapitalFundReady       Boolean               @default(false)
+  net45Capacity             Boolean               @default(false)
+  w9OnFile                  Boolean               @default(false)
+  bankNameMatch             Boolean               @default(false)
+  badgesJson                String                @default("[]")
+  bio                       String                @default("")
+  serviceRadiusMiles        Int                   @default(25)
+  zipCode                   String
+  yearsInBusiness           Int                   @default(1)
+  googleRating              Float                 @default(0)
+  googleReviewCount         Int                   @default(0)
+  verificationStatus        String                @default("PENDING") // PENDING | VERIFIED | REJECTED
+  createdAt                 DateTime              @default(now())
+  subCOIs                   SubcontractorCOI[]
+  references                ContractorReference[]
+  bids                      BidSubmission[]
+}
+
+model SubcontractorCOI {
+  id             String            @id @default(cuid())
+  contractorId   String
+  contractor     ContractorProfile @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  subCompanyName String
+  trade          String
+  glPolicyNumber String
+  expiresAt      DateTime
+  status         String            @default("ACTIVE") // ACTIVE | EXPIRING | EXPIRED
+}
+
+model ContractorReference {
+  id                String            @id @default(cuid())
+  contractorId      String
+  contractor        ContractorProfile @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  contactName       String
+  companyName       String
+  email             String
+  phone             String
+  projectSummary    String            @default("")
+  verified          Boolean           @default(false)
+  rating            Int?
+  comment           String?
+  claimedBuyer      Boolean           @default(false)
+  verificationToken String            @unique
+  createdAt         DateTime          @default(now())
+}
+
+model MunicipalBidDigest {
+  id              String   @id @default(cuid())
+  negotiationId   String   @unique
+  title           String
+  solicitationType String // RFA | RFQ | RFP | ITB
+  tradeCategory   String
+  department      String   @default("")
+  openDate        DateTime
+  closeDate       DateTime
+  sourcePortal    String
+  createdAt       DateTime @default(now())
+}
+
+model JobPosting {
+  id                     String          @id @default(cuid())
+  buyerId                String
+  buyer                  User            @relation(fields: [buyerId], references: [id])
+  title                  String
+  description            String
+  tradeCategory          String
+  zipCode                String
+  budgetMin              Int
+  budgetMax              Int
+  timeline               String
+  requiresBond           Boolean         @default(false)
+  requiresPrevailingWage Boolean         @default(false)
+  preferredBadgesJson    String          @default("[]")
+  status                 String          @default("OPEN") // OPEN | AWARDED | IN_PROGRESS | COMPLETED
+  createdAt              DateTime        @default(now())
+  bids                   BidSubmission[]
+  escrows                EscrowTransaction[]
+}
+
+model BidSubmission {
+  id               String            @id @default(cuid())
+  jobId            String
+  job              JobPosting        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  contractorId     String
+  contractor       ContractorProfile @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  amount           Int
+  timelineEstimate String
+  notes            String            @default("")
+  status           String            @default("SUBMITTED") // SUBMITTED | SHORTLISTED | AWARDED | DECLINED
+  createdAt        DateTime          @default(now())
+}
+
+model EscrowTransaction {
+  id                     String     @id @default(cuid())
+  jobId                  String
+  job                    JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  totalAmount            Int
+  depositAmount          Int
+  platformFeePercent     Float
+  platformFeeAmount      Int
+  netPayoutAmount        Int
+  status                 String     @default("FUNDED") // FUNDED | IN_INSPECTION | RELEASED | DISPUTED
+  inspectionWindowEndsAt DateTime?
+  createdAt              DateTime   @default(now())
+}
+
+model WorkshopRegistration {
+  id              String   @id @default(cuid())
+  name            String
+  email           String
+  companyName     String
+  tier            String // POWER | ELITE | VIP
+  pricePaid       Int
+  trialCodeIssued String?
+  createdAt       DateTime @default(now())
+}
