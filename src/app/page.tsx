@@ -5,6 +5,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { SEASONAL, currentSeasonIndex } from "@/lib/constants";
 import { PRICING, usd } from "@/lib/fees";
+import { getFeeSettings } from "@/lib/settings";
 
 const GATE = [
   { icon: Building2, t: "LLC or Corp only", d: "No sole proprietors. Real entities with real accountability." },
@@ -24,6 +25,7 @@ export default async function Home() {
     prisma.jobPosting.count({ where: { status: "OPEN" } }),
   ]);
   const si = currentSeasonIndex();
+  const fees = await getFeeSettings();
 
   return (
     <div>
@@ -167,8 +169,8 @@ export default async function Home() {
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           <div className="card p-6">
             <h3 className="font-bold text-navy">Escrow with a 7-day inspection hold</h3>
-            <p className="mt-2 text-sm text-slate-600">Buyers fund escrow up front. Funds release after a 7-day post-completion inspection window.</p>
-            <p className="mt-3 text-sm"><b className="text-navy">10%</b> platform fee under $5,000 · <b className="text-navy">5%</b> on contracts $5,000+</p>
+            <p className="mt-2 text-sm text-slate-600">Buyers fund escrow up front. Funds release automatically after a {fees.inspectionDays}-day post-completion inspection window.</p>
+            <p className="mt-3 text-sm"><b className="text-navy">{fees.standardFeePct}%</b> platform fee under {usd(fees.threshold)} · <b className="text-navy">{fees.largeFeePct}%</b> on contracts {usd(fees.threshold)}+ · Municipal Elite pros pay {fees.eliteFeePct}%</p>
           </div>
           <div className="card p-6">
             <h3 className="font-bold text-navy">Contractor membership</h3>
@@ -187,6 +189,8 @@ export default async function Home() {
         <div className="mt-10 flex flex-wrap gap-3">
           <Link href="/bids" className="btn-primary">View Live Bid Board <ArrowRight className="h-4 w-4" /></Link>
           <Link href="/checkout/demo" className="btn-secondary">See Escrow Checkout</Link>
+          <Link href="/showcase" className="btn-secondary">Completed in Detroit</Link>
+          <Link href="/trust-ledger" className="btn-gold">Municipal Trust Ledger</Link>
         </div>
       </section>
     </div>

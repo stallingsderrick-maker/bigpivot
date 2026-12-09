@@ -1,0 +1,27 @@
+# Lets Claude implement Co-Pilot change requests: when an issue or comment mentions @claude,
+# Claude reads the spec, makes the change on a branch and opens a pull request for review.
+# Setup: install the Claude GitHub App on this repo and add the ANTHROPIC_API_KEY repository secret.
+name: Claude
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issues' && contains(github.event.issue.body, '@claude')) ||
+      (github.event_name != 'issues' && contains(github.event.comment.body, '@claude'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -47,3 +47,38 @@ body {
     @apply text-2xl font-bold tracking-tight text-navy sm:text-3xl;
   }
 }
+
+/* ---------------- Dark mode (toggle in header; brand colors stay blue/gold) ---------------- */
+.dark body { background: #0b1220; color: #e2e8f0; }
+.dark .bg-white { background-color: #0f172a; }
+.dark .bg-card, .dark .card { background-color: #111a2e; border-color: #1f2a44; }
+.dark .bg-slate-50, .dark .bg-slate-100 { background-color: #16213a; }
+.dark .text-slate-900, .dark .text-slate-800 { color: #f1f5f9; }
+.dark .text-slate-700, .dark .text-slate-600 { color: #cbd5e1; }
+.dark .text-slate-500, .dark .text-slate-400 { color: #94a3b8; }
+.dark .text-navy { color: #93c5fd; }
+.dark .border-slate-200, .dark .border-slate-100, .dark .border-slate-300 { border-color: #1f2a44; }
+.dark .divide-slate-200 > :not(:last-child) { border-color: #1f2a44; }
+.dark .bg-blue-50, .dark .bg-blue-50\/40, .dark .bg-blue-50\/50, .dark .bg-blue-50\/60 { background-color: rgba(37, 99, 235, 0.14); }
+.dark .bg-amber-50, .dark .bg-amber-50\/40, .dark .bg-amber-50\/50 { background-color: rgba(245, 158, 11, 0.12); }
+.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.12); }
+.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
+.dark .text-emerald-900, .dark .text-emerald-800 { color: #6ee7b7; }
+.dark .text-red-800, .dark .text-red-700 { color: #fca5a5; }
+.dark .input { background-color: #0b1220; color: #e2e8f0; border-color: #334155; }
+.dark .btn-secondary { background-color: #0f172a; color: #e2e8f0; border-color: #334155; }
+.dark .from-blue-50\/60 { --tw-gradient-from: #0f1b33; }
+.dark .to-white { --tw-gradient-to: #0b1220; }
+.dark .bg-white\/95 { background-color: rgba(15, 23, 42, 0.95); }
+.dark .shadow-xl, .dark .shadow-lg { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+.prose-chat table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.8rem; }
+.prose-chat th, .prose-chat td { border: 1px solid #cbd5e1; padding: 0.25rem 0.4rem; text-align: left; }
+.dark .prose-chat th, .dark .prose-chat td { border-color: #334155; }
+.prose-chat ul { list-style: disc; padding-left: 1.1rem; margin: 0.35rem 0; }
+.prose-chat p { margin: 0.35rem 0; }
+.dark .bg-gold-bright.text-slate-900, .dark .bg-gold-bright .text-slate-900, .dark .btn-gold { color: #0f172a; }
+.dark .hover\:bg-card:hover, .dark .hover\:bg-blue-50:hover, .dark .hover\:bg-blue-100:hover { background-color: #16213a; }
+.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.2); }
+.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.2); }
+.dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.2); }
+.dark .bg-blue-100 { background-color: rgba(37, 99, 235, 0.25); }

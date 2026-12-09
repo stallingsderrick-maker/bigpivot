@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { publicContractorSelect, parseJson } from "@/lib/public";
 import { gateChecks } from "@/lib/gate";
 import { BadgeList, Stars, VerifiedPill } from "@/components/Badges";
+import { TierBadge } from "@/components/TierBadge";
+import { tierFor } from "@/lib/trust";
+import { maskEmail, maskLastName, maskPhone } from "@/lib/mask";
 
 export default async function ContractorProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -15,9 +18,14 @@ export default async function ContractorProfile({ params }: { params: Promise<{ 
       additionalInsuredEntities: true,
       references: { where: { verified: true }, select: { id: true, contactName: true, companyName: true, rating: true, comment: true, projectSummary: true } },
       _count: { select: { subCOIs: true } },
+      ownerLastName: true,
+      phone: true,
+      email: true,
+      spotlights: { where: { published: true }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true, neighborhood: true, afterImage: true } },
     },
   });
   if (!c) notFound();
+  const t = tierFor({ ...c, verifiedReferences: c.references.length });
   const badges = parseJson<string[]>(c.badgesJson, []);
   // Gate status shown as pass/fail only — underlying EIN/W-9/bank data never leaves the server.
   const checks = gateChecks({ ...c, einMasked: "****", w9OnFile: true, bankNameMatch: true });
@@ -36,7 +44,7 @@ export default async function ContractorProfile({ params }: { params: Promise<{ 
                 {c.legalName.split(" ").slice(0, 2).map((w) => w[0]).join("")}
               </div>
               <div>
-                <VerifiedPill />
+                <span className="flex flex-wrap items-center gap-2"><VerifiedPill /><TierBadge tier={t.tier} fast={t.fastResponder} /><span className="text-xs font-bold text-slate-500">Trust Score {t.score}/100</span></span>
                 <h1 className="mt-2 text-3xl font-extrabold text-navy">{c.dbaName ?? c.legalName}</h1>
                 <p className="text-sm text-slate-500">{c.legalName} · {c.entityType.replace("_", " ")} · {c.yearsInBusiness} years in business</p>
                 <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-600">
@@ -67,6 +75,21 @@ export default async function ContractorProfile({ params }: { params: Promise<{ 
               ))}
             </div>
           </div>
+
+          {c.spotlights.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="text-lg font-bold text-navy">Detroit Project Spotlights</h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {c.spotlights.map((sp) => (
+                  <Link key={sp.id} href={`/showcase#${sp.id}`} className="overflow-hidden rounded-lg border border-slate-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={sp.afterImage} alt={sp.title} className="h-24 w-full object-cover" />
+                    <div className="p-2 text-xs"><b className="text-slate-900">{sp.title}</b><br /><span className="text-slate-500">{sp.neighborhood}</span></div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="flex items-center gap-2 text-lg font-bold text-navy"><Users className="h-5 w-5" /> Verified commercial references</h2>
@@ -105,6 +128,12 @@ export default async function ContractorProfile({ params }: { params: Promise<{ 
             <p className="mt-1 text-sm text-slate-600">General Liability: <b>${c.glCoverageAmount.toLocaleString()}</b> per occurrence</p>
             <p className="text-sm text-slate-600">ACORD 25 expires {new Date(c.glExpiresAt).toLocaleDateString()}</p>
             {c.additionalInsuredEntities && <p className="mt-2 text-xs text-slate-500">Additional insured: {c.additionalInsuredEntities}</p>}
+          </div>
+          <div className="card p-5 text-sm">
+            <h3 className="font-bold text-navy">Contact</h3>
+            <p className="mt-1">{c.ownerFirstName} {maskLastName(c.ownerLastName)}</p>
+            <p className="text-slate-500">{maskPhone(c.phone)} · {maskEmail(c.email)}</p>
+            <p className="mt-2 text-xs text-slate-500">Full contact details unlock when you fund an escrow deposit — every job stays protected.</p>
           </div>
           <Link href="/buyer/jobs/new" className="btn-primary w-full">Invite to Bid on a Scope</Link>
           <Link href="/contractor/capability-statement" className="btn-secondary w-full"><FileText className="h-4 w-4" /> Capability Statement</Link>

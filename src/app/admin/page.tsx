@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { Lock } from "lucide-react";
+import { AccessDenied } from "@/components/AccessDenied";
+import { runAutomations } from "@/lib/automations";
+import { usingDefaultCredentials } from "@/lib/session";
+import { getSettings, SETTING_DEFS } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { gateChecks } from "@/lib/gate";
@@ -8,16 +10,13 @@ import { AdminConsole } from "./AdminConsole";
 
 export default async function AdminPage() {
   const role = await getRole();
-  if (role !== "ADMIN") {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-24 text-center">
-        <Lock className="mx-auto h-12 w-12 text-gold" />
-        <h1 className="mt-3 text-2xl font-bold text-navy">Admin only</h1>
-        <p className="mt-2 text-slate-600">Switch to <b>Admin</b> in the demo bar above to open the Command Center.</p>
-        <Link href="/" className="btn-secondary mt-6">Back home</Link>
-      </div>
-    );
-  }
+  if (role !== "SUPER_ADMIN") return <AccessDenied who="Super Admin (Derrick)" href="/login?as=SUPER_ADMIN" />;
+  const automation = await runAutomations();
+  const [auditLog, dispatch, settings] = await Promise.all([
+    prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 60 }),
+    prisma.notification.findMany({ orderBy: { createdAt: "desc" }, take: 60 }),
+    getSettings(),
+  ]);
 
   const [pending, verifiedCount, rejectedCount, digest, escrows, workshops, bids, refs, cois] = await Promise.all([
     prisma.contractorProfile.findMany({ where: { verificationStatus: "PENDING" }, orderBy: { createdAt: "desc" }, include: { _count: { select: { references: true, subCOIs: true } } } }),
@@ -50,6 +49,11 @@ export default async function AdminPage() {
       }))}
       workshops={workshops.map((w) => ({ id: w.id, name: w.name, companyName: w.companyName, tier: w.tier, pricePaid: w.pricePaid, trialCodeIssued: w.trialCodeIssued }))}
       coiAlerts={cois.map((c) => ({ id: c.id, gc: c.contractor.legalName, sub: c.subCompanyName, status: c.status, expiresAt: c.expiresAt.toISOString() }))}
+      auditLog={auditLog.map((a) => ({ id: a.id, actor: a.actor, action: a.action, entity: a.entity, detail: a.detailJson, at: a.createdAt.toISOString() }))}
+      dispatch={dispatch.map((n) => ({ id: n.id, audience: n.audience, channel: n.channel, title: n.title, status: n.deliveryStatus, at: n.createdAt.toISOString() }))}
+      settings={Object.entries(SETTING_DEFS).map(([key, d]) => ({ key, label: d.label, value: settings[key], min: d.min, max: d.max }))}
+      automation={automation}
+      defaultCreds={usingDefaultCredentials()}
     />
   );
 }

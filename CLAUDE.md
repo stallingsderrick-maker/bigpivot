@@ -60,11 +60,31 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 - Only `einMasked` (e.g. `**-***4821`) is stored and returned.
 - Use the public selectors in `src/lib/public.ts` for any data that leaves the server for public pages.
 
+## Roles (strict separation)
+| Role | How | Can access |
+|---|---|---|
+| `SUPER_ADMIN` (Derrick) | `/login` password → signed `bp_session` cookie | `/admin`, `/admin/revenue`, Co-Pilot drawer, pricing/settings, GitHub change requests, `/ops` |
+| `OPS_DIRECTOR` (Regina) | `/login` password | `/ops` only: compliance packets, reference checks, disputes, workshop. **No** pricing, code or Co-Pilot |
+| `CONTRACTOR`, `BUYER_MUNICIPAL`, `PUBLIC` | Demo role bar (`bp_role` cookie) | `/contractor`, `/buyer`, public pages |
+
+Server actions must check roles with `requireRole()` from `src/lib/role.ts`. Privileged roles never come from `bp_role`.
+
+## Zero-touch engine
+- `src/lib/automations.ts` runs every 5 min (started in `src/instrumentation.ts`) and via `/api/cron`: auto-releases escrow after the inspection window, GL renewal reminders + auto-pause on expiry, sub-COI status, stalled-onboarding Bid-Ready offers, RFP coverage gaps, 24-hr closing alerts, trial conversion, dispute routing to Ops.
+- Every important action writes `AuditEvent` (`src/lib/audit.ts`) and alerts go through `notify()` (`src/lib/notify.ts`, email/SMS simulated).
+- Anti-circumvention: contractor phone/last name/email masked (`src/lib/mask.ts`) until a deposit is funded; contact info typed into quotes is scrubbed.
+
+## Co-Pilot (Super Admin only)
+- `src/lib/copilot.ts`: Claude (`claude-opus-5-5`) manual tool loop over platform tools; full history persisted in `CopilotMessage` and replayed append-only. Without `ANTHROPIC_API_KEY` it uses the built-in demo brain.
+- It never changes anything directly: `propose_setting_change` / `propose_code_change` create `ChangeRequest`s that Derrick approves. Approved code changes become GitHub issues mentioning `@claude` (`.github/workflows/claude.yml`).
+- Live fees/prices live in `PlatformSetting` (`src/lib/settings.ts`); never hard-code fee percentages in UI.
+
 ## Stack
 - Next.js 16 (App Router, TypeScript, Tailwind v4), `src/` dir, `@/*` alias
 - Prisma 6 + SQLite (`prisma/dev.db`) — zero cloud setup
 - lucide-react icons, @react-pdf/renderer for PDFs
-- Demo auth: role cookie `bp_role` set by the Demo Role Bar (`PUBLIC | CONTRACTOR | BUYER_MUNICIPAL | ADMIN`)
+- Demo auth: role cookie `bp_role` for public roles; password login for `SUPER_ADMIN` / `OPS_DIRECTOR`
+- `@anthropic-ai/sdk` for the Co-Pilot and scope drafting
 
 ## Commands
 - `npm run dev` — dev server on http://localhost:3000

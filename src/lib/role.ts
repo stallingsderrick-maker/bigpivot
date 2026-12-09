@@ -1,9 +1,20 @@
 import { cookies } from "next/headers";
 import type { DemoRole } from "./constants";
+import { SESSION_COOKIE, verifySessionToken } from "./session";
 
+// Privileged roles come only from a signed session (password login).
+// Public demo roles (visitor / contractor / buyer) come from the demo bar cookie.
 export async function getRole(): Promise<DemoRole> {
   const c = await cookies();
+  const priv = verifySessionToken(c.get(SESSION_COOKIE)?.value);
+  if (priv) return priv;
   const v = c.get("bp_role")?.value;
-  if (v === "CONTRACTOR" || v === "BUYER_MUNICIPAL" || v === "ADMIN") return v;
+  if (v === "CONTRACTOR" || v === "BUYER_MUNICIPAL") return v;
   return "PUBLIC";
+}
+
+export async function requireRole(...roles: DemoRole[]) {
+  const r = await getRole();
+  if (!roles.includes(r)) throw new Error(`This action requires: ${roles.join(" or ")}`);
+  return r;
 }

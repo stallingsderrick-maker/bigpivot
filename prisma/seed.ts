@@ -9,24 +9,29 @@ type C = {
   legalName: string; dbaName?: string; entityType: string; primaryTrade: string; ein4: string; lara: string;
   gl: number; badges: string[]; zip: string; rating: number; reviews: number; years: number; subs?: boolean;
   bond?: boolean; db?: boolean; hud?: boolean; bio: string; ai: string; radius?: number;
+  owner: [string, string]; resp: number; jobs: number; disputes?: number; sub?: "ACTIVE" | "TRIAL" | "NONE";
 };
 
 const contractors: C[] = [
-  { legalName: "Motor City Comfort Systems LLC", dbaName: "MCC Mechanical", entityType: "LLC", primaryTrade: "HVAC", ein4: "4821", lara: "MI-MECH-7104382", gl: 2000000, badges: ["MBE", "Detroit-Based", "HUD Section 3"], zip: "48207", rating: 4.9, reviews: 212, years: 14, subs: true, bond: true, db: true, hud: true, bio: "Commercial and multifamily HVAC: boiler plants, RTU replacements, and preventive maintenance for public housing and K-12 portfolios across Wayne County.", ai: "City of Detroit; Detroit Housing Commission" },
-  { legalName: "Eastside Electric Works Inc.", entityType: "CORPORATION", primaryTrade: "Electrical", ein4: "1937", lara: "MI-ELEC-6110458", gl: 3000000, badges: ["MBE", "Detroit-Based"], zip: "48214", rating: 4.8, reviews: 167, years: 19, bond: true, db: true, hud: true, bio: "Master electrical contractor specializing in service upgrades, LED retrofits, emergency generators and fire alarm systems for municipal facilities.", ai: "City of Detroit" },
-  { legalName: "Greater Detroit Plumbing & Drain LLC", dbaName: "GD Plumbing", entityType: "LLC", primaryTrade: "Plumbing", ein4: "5560", lara: "MI-PLMB-8120774", gl: 1000000, badges: ["WBE", "Detroit-Based", "HUD Section 3"], zip: "48204", rating: 4.7, reviews: 143, years: 11, db: true, hud: true, bio: "Woman-owned plumbing firm handling domestic water risers, backflow certification, and unit-turn plumbing for scattered-site housing.", ai: "Detroit Housing Commission; Continental Management" },
-  { legalName: "Rouge River Roofing Co.", entityType: "CORPORATION", primaryTrade: "Roofing", ein4: "2048", lara: "MI-RES-2101663", gl: 2000000, badges: ["Detroit-Based", "Veteran-Owned"], zip: "48217", rating: 4.8, reviews: 98, years: 22, bond: true, db: true, bio: "TPO, EPDM and modified-bitumen commercial roofing. Manufacturer-certified installer with 20-year NDL warranties.", ai: "City of Detroit" },
-  { legalName: "Belle Isle Grounds & Snow LLC", entityType: "LLC", primaryTrade: "Landscaping", ein4: "7712", lara: "MI-LAND-0098213", gl: 1000000, badges: ["MBE", "Detroit-Based", "HUD Section 3"], zip: "48215", rating: 4.6, reviews: 189, years: 8, hud: true, bio: "Year-round grounds maintenance, snow and ice removal, and vacant-lot stewardship for campuses and housing sites.", ai: "UPrep Schools; Detroit Housing Commission" },
-  { legalName: "Corktown Builders Group LLC", dbaName: "Corktown Builders", entityType: "LLC", primaryTrade: "Commercial Alteration", ein4: "3305", lara: "MI-BLDR-2102297", gl: 5000000, badges: ["MBE", "Detroit-Based"], zip: "48216", rating: 4.9, reviews: 76, years: 16, subs: true, bond: true, db: true, hud: true, bio: "Prime general contractor for tenant improvements, ADA accessibility upgrades and interior renovations. Self-performs carpentry; manages a vetted sub-tier bench.", ai: "City of Detroit; Detroit Housing Commission; UPrep Schools" },
-  { legalName: "Midtown SecureTech Inc.", entityType: "CORPORATION", primaryTrade: "Low-Voltage/Security", ein4: "6619", lara: "MI-ELEC-6112901", gl: 2000000, badges: ["Detroit-Based", "WBE"], zip: "48201", rating: 4.8, reviews: 121, years: 9, db: true, bio: "Access control, CCTV, intercoms, and structured cabling. Lenel/Genetec certified integrator for multi-site public buildings.", ai: "Detroit Housing Commission" },
-  { legalName: "Dearborn Heights Mechanical LLC", entityType: "LLC", primaryTrade: "HVAC", ein4: "8844", lara: "MI-MECH-7109015", gl: 1000000, badges: ["MBE"], zip: "48127", rating: 4.5, reviews: 64, years: 7, db: true, bio: "Light-commercial HVAC service with 24/7 emergency response, VRF systems and controls.", ai: "Continental Management" },
-  { legalName: "Wolverine Power & Light LLC", entityType: "LLC", primaryTrade: "Electrical", ein4: "4410", lara: "MI-ELEC-6115532", gl: 1000000, badges: ["HUD Section 3", "Detroit-Based"], zip: "48238", rating: 4.6, reviews: 88, years: 6, hud: true, bio: "Residential-to-commercial electrical: panel upgrades, EV chargers, site lighting and unit-turn electrical for multifamily.", ai: "Continental Management" },
-  { legalName: "Packard Plaza Construction Corp.", entityType: "CORPORATION", primaryTrade: "Commercial Alteration", ein4: "9021", lara: "MI-BLDR-2104418", gl: 3000000, badges: ["Detroit-Based", "Veteran-Owned"], zip: "48211", rating: 4.7, reviews: 52, years: 12, subs: true, bond: true, db: true, bio: "Design-build general contractor for school and municipal facility renovations, including occupied-building phasing.", ai: "UPrep Schools; City of Detroit" },
-  { legalName: "Southfield Roof & Gutter LLC", entityType: "LLC", primaryTrade: "Roofing", ein4: "1176", lara: "MI-RES-2106250", gl: 1000000, badges: ["WBE"], zip: "48075", rating: 4.5, reviews: 133, years: 10, bio: "Shingle and low-slope roofing, gutters and roof-drain repairs for residential and small commercial buildings.", ai: "" },
-  { legalName: "Brightmoor Green Services LLC", entityType: "LLC", primaryTrade: "Landscaping", ein4: "3398", lara: "MI-LAND-0099476", gl: 1000000, badges: ["MBE", "Detroit-Based", "HUD Section 3"], zip: "48223", rating: 4.7, reviews: 71, years: 5, hud: true, bio: "Community-rooted landscaping crew: mowing, tree trimming, blight remediation, and seasonal plantings.", ai: "City of Detroit" },
+  { legalName: "Motor City Comfort Systems LLC", dbaName: "MCC Mechanical", entityType: "LLC", primaryTrade: "HVAC", ein4: "4821", lara: "MI-MECH-7104382", gl: 2000000, badges: ["MBE", "Detroit-Based", "HUD Section 3"], zip: "48207", rating: 4.9, reviews: 212, years: 14, subs: true, bond: true, db: true, hud: true, bio: "Commercial and multifamily HVAC: boiler plants, RTU replacements, and preventive maintenance for public housing and K-12 portfolios across Wayne County.", ai: "City of Detroit; Detroit Housing Commission", owner: ["Marcus", "Reed"], resp: 1.2, jobs: 34, sub: "ACTIVE" },
+  { legalName: "Eastside Electric Works Inc.", entityType: "CORPORATION", primaryTrade: "Electrical", ein4: "1937", lara: "MI-ELEC-6110458", gl: 3000000, badges: ["MBE", "Detroit-Based"], zip: "48214", rating: 4.8, reviews: 167, years: 19, bond: true, db: true, hud: true, bio: "Master electrical contractor specializing in service upgrades, LED retrofits, emergency generators and fire alarm systems for municipal facilities.", ai: "City of Detroit", owner: ["Andre", "Coleman"], resp: 1.8, jobs: 41, sub: "ACTIVE" },
+  { legalName: "Greater Detroit Plumbing & Drain LLC", dbaName: "GD Plumbing", entityType: "LLC", primaryTrade: "Plumbing", ein4: "5560", lara: "MI-PLMB-8120774", gl: 1000000, badges: ["WBE", "Detroit-Based", "HUD Section 3"], zip: "48204", rating: 4.7, reviews: 143, years: 11, db: true, hud: true, bio: "Woman-owned plumbing firm handling domestic water risers, backflow certification, and unit-turn plumbing for scattered-site housing.", ai: "Detroit Housing Commission; Continental Management", owner: ["Denise", "Harper"], resp: 3.5, jobs: 22, sub: "ACTIVE" },
+  { legalName: "Rouge River Roofing Co.", entityType: "CORPORATION", primaryTrade: "Roofing", ein4: "2048", lara: "MI-RES-2101663", gl: 2000000, badges: ["Detroit-Based", "Veteran-Owned"], zip: "48217", rating: 4.8, reviews: 98, years: 22, bond: true, db: true, bio: "TPO, EPDM and modified-bitumen commercial roofing. Manufacturer-certified installer with 20-year NDL warranties.", ai: "City of Detroit", owner: ["Raymond", "Ellis"], resp: 4.0, jobs: 28, sub: "ACTIVE" },
+  { legalName: "Belle Isle Grounds & Snow LLC", entityType: "LLC", primaryTrade: "Landscaping", ein4: "7712", lara: "MI-LAND-0098213", gl: 1000000, badges: ["MBE", "Detroit-Based", "HUD Section 3"], zip: "48215", rating: 4.6, reviews: 189, years: 8, hud: true, bio: "Year-round grounds maintenance, snow and ice removal, and vacant-lot stewardship for campuses and housing sites.", ai: "UPrep Schools; Detroit Housing Commission", owner: ["Keith", "Washington"], resp: 6.5, jobs: 19, sub: "TRIAL" },
+  { legalName: "Corktown Builders Group LLC", dbaName: "Corktown Builders", entityType: "LLC", primaryTrade: "Commercial Alteration", ein4: "3305", lara: "MI-BLDR-2102297", gl: 5000000, badges: ["MBE", "Detroit-Based"], zip: "48216", rating: 4.9, reviews: 76, years: 16, subs: true, bond: true, db: true, hud: true, bio: "Prime general contractor for tenant improvements, ADA accessibility upgrades and interior renovations. Self-performs carpentry; manages a vetted sub-tier bench.", ai: "City of Detroit; Detroit Housing Commission; UPrep Schools", owner: ["Tasha", "Monroe"], resp: 1.5, jobs: 26, sub: "ACTIVE" },
+  { legalName: "Midtown SecureTech Inc.", entityType: "CORPORATION", primaryTrade: "Low-Voltage/Security", ein4: "6619", lara: "MI-ELEC-6112901", gl: 2000000, badges: ["Detroit-Based", "WBE"], zip: "48201", rating: 4.8, reviews: 121, years: 9, db: true, bio: "Access control, CCTV, intercoms, and structured cabling. Lenel/Genetec certified integrator for multi-site public buildings.", ai: "Detroit Housing Commission", owner: ["Lena", "Brooks"], resp: 2.5, jobs: 17, sub: "ACTIVE" },
+  { legalName: "Dearborn Heights Mechanical LLC", entityType: "LLC", primaryTrade: "HVAC", ein4: "8844", lara: "MI-MECH-7109015", gl: 1000000, badges: ["MBE"], zip: "48127", rating: 4.5, reviews: 64, years: 7, db: true, bio: "Light-commercial HVAC service with 24/7 emergency response, VRF systems and controls.", ai: "Continental Management", owner: ["Omar", "Haddad"], resp: 9.0, jobs: 8, sub: "TRIAL" },
+  { legalName: "Wolverine Power & Light LLC", entityType: "LLC", primaryTrade: "Electrical", ein4: "4410", lara: "MI-ELEC-6115532", gl: 1000000, badges: ["HUD Section 3", "Detroit-Based"], zip: "48238", rating: 4.6, reviews: 88, years: 6, hud: true, bio: "Residential-to-commercial electrical: panel upgrades, EV chargers, site lighting and unit-turn electrical for multifamily.", ai: "Continental Management", owner: ["Jerome", "Carter"], resp: 5.0, jobs: 11, sub: "ACTIVE" },
+  { legalName: "Packard Plaza Construction Corp.", entityType: "CORPORATION", primaryTrade: "Commercial Alteration", ein4: "9021", lara: "MI-BLDR-2104418", gl: 3000000, badges: ["Detroit-Based", "Veteran-Owned"], zip: "48211", rating: 4.7, reviews: 52, years: 12, subs: true, bond: true, db: true, bio: "Design-build general contractor for school and municipal facility renovations, including occupied-building phasing.", ai: "UPrep Schools; City of Detroit", owner: ["Victor", "Lane"], resp: 3.0, jobs: 14, sub: "ACTIVE" },
+  { legalName: "Southfield Roof & Gutter LLC", entityType: "LLC", primaryTrade: "Roofing", ein4: "1176", lara: "MI-RES-2106250", gl: 1000000, badges: ["WBE"], zip: "48075", rating: 4.5, reviews: 133, years: 10, bio: "Shingle and low-slope roofing, gutters and roof-drain repairs for residential and small commercial buildings.", ai: "", owner: ["Carla", "Simmons"], resp: 14.0, jobs: 9, sub: "TRIAL", disputes: 1 },
+  { legalName: "Brightmoor Green Services LLC", entityType: "LLC", primaryTrade: "Landscaping", ein4: "3398", lara: "MI-LAND-0099476", gl: 1000000, badges: ["MBE", "Detroit-Based", "HUD Section 3"], zip: "48223", rating: 4.7, reviews: 71, years: 5, hud: true, bio: "Community-rooted landscaping crew: mowing, tree trimming, blight remediation, and seasonal plantings.", ai: "City of Detroit", owner: ["Darius", "Fields"], resp: 2.2, jobs: 6, sub: "TRIAL" },
 ];
 
 async function main() {
+  for (const m of ["notification", "auditEvent", "copilotMessage", "changeRequest", "userPreference", "systemStatus", "platformSetting", "revenueOrder", "spotlight", "dispute", "completionProof", "teamMember"] as const) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (prisma as any)[m].deleteMany();
+  }
   await prisma.escrowTransaction.deleteMany();
   await prisma.bidSubmission.deleteMany();
   await prisma.jobPosting.deleteMany();
@@ -37,7 +42,8 @@ async function main() {
   await prisma.workshopRegistration.deleteMany();
   await prisma.user.deleteMany();
 
-  await prisma.user.create({ data: { email: "admin@bigpivot.demo", name: "Big Pivot Admin", role: "ADMIN", orgName: "Big Pivot / Sedart" } });
+  await prisma.user.create({ data: { email: "derrick@bigpivot.demo", name: "Derrick", role: "SUPER_ADMIN", orgName: "Big Pivot / Sedart" } });
+  await prisma.user.create({ data: { email: "regina@bigpivot.demo", name: "Regina", role: "OPS_DIRECTOR", orgName: "Big Pivot / Sedart" } });
   const dhc = await prisma.user.create({ data: { email: "procurement@dhc.demo", name: "DHC Procurement", role: "BUYER_MUNICIPAL", orgName: "Detroit Housing Commission" } });
   const city = await prisma.user.create({ data: { email: "facilities@detroit.demo", name: "City Facilities", role: "BUYER_MUNICIPAL", orgName: "City of Detroit — General Services" } });
   const uprep = await prisma.user.create({ data: { email: "ops@uprep.demo", name: "UPrep Operations", role: "BUYER_COMMERCIAL", orgName: "UPrep Schools" } });
@@ -50,11 +56,15 @@ async function main() {
       data: {
         userId: user.id, legalName: c.legalName, dbaName: c.dbaName, entityType: c.entityType, primaryTrade: c.primaryTrade,
         einMasked: `**-***${c.ein4}`, laraLicenseNumber: c.lara, laraVerified: true, glCoverageAmount: c.gl,
-        glExpiresAt: d(120 + i * 20), additionalInsuredEntities: c.ai, usesSubcontractors: !!c.subs,
+        glExpiresAt: i === 6 ? d(18) : d(120 + i * 20), additionalInsuredEntities: c.ai, usesSubcontractors: !!c.subs,
         hasPerformanceBond: !!c.bond, davisBaconReady: !!c.db, hudCapitalFundReady: !!c.hud, net45Capacity: true,
         w9OnFile: true, bankNameMatch: true, badgesJson: JSON.stringify(c.badges), bio: c.bio,
         serviceRadiusMiles: c.radius ?? 30, zipCode: c.zip, yearsInBusiness: c.years, googleRating: c.rating,
         googleReviewCount: c.reviews, verificationStatus: "VERIFIED",
+        ownerFirstName: c.owner[0], ownerLastName: c.owner[1], phone: `(313) 555-${String(1200 + i * 37).slice(-4)}`,
+        email: `${c.owner[0].toLowerCase()}@${c.legalName.split(" ")[0].toLowerCase()}.demo`, avgResponseHours: c.resp,
+        completedJobs: c.jobs, disputesCount: c.disputes ?? 0, subscriptionStatus: c.sub ?? "ACTIVE",
+        trialEndsAt: c.sub === "TRIAL" ? d(10 + i * 4) : null, referralCredits: i === 5 ? 1 : 0,
       },
     });
     profiles.push(p);
@@ -62,8 +72,8 @@ async function main() {
 
   // Pending applicants for the Admin queue (fail / pending the gate)
   await prisma.contractorProfile.create({ data: { legalName: "Hamtramck Heating & Air LLC", entityType: "LLC", primaryTrade: "HVAC", einMasked: "**-***2290", laraLicenseNumber: "MI-MECH-7120087", laraVerified: true, glCoverageAmount: 1000000, glExpiresAt: d(200), net45Capacity: true, w9OnFile: true, bankNameMatch: true, badgesJson: JSON.stringify(["MBE", "Detroit-Based"]), bio: "Residential and light-commercial HVAC.", zipCode: "48212", yearsInBusiness: 4, googleRating: 4.6, googleReviewCount: 39, verificationStatus: "PENDING" } });
-  await prisma.contractorProfile.create({ data: { legalName: "J. Walker Handyman Services", entityType: "SOLE_PROPRIETOR", primaryTrade: "Commercial Alteration", einMasked: "**-***0000", laraLicenseNumber: "", laraVerified: false, glCoverageAmount: 300000, glExpiresAt: d(-10), net45Capacity: false, w9OnFile: false, bankNameMatch: false, badgesJson: "[]", bio: "General handyman work.", zipCode: "48205", yearsInBusiness: 2, googleRating: 4.1, googleReviewCount: 9, verificationStatus: "PENDING" } });
-  await prisma.contractorProfile.create({ data: { legalName: "New Center Low Voltage LLC", entityType: "LLC", primaryTrade: "Low-Voltage/Security", einMasked: "**-***7763", laraLicenseNumber: "MI-ELEC-6119920", laraVerified: true, glCoverageAmount: 1000000, glExpiresAt: d(300), net45Capacity: true, w9OnFile: true, bankNameMatch: false, badgesJson: JSON.stringify(["Detroit-Based"]), bio: "Structured cabling and CCTV.", zipCode: "48202", yearsInBusiness: 3, googleRating: 4.4, googleReviewCount: 17, verificationStatus: "PENDING" } });
+  await prisma.contractorProfile.create({ data: { legalName: "J. Walker Handyman Services", entityType: "SOLE_PROPRIETOR", primaryTrade: "Commercial Alteration", einMasked: "**-***0000", laraLicenseNumber: "", laraVerified: false, glCoverageAmount: 300000, glExpiresAt: d(-10), net45Capacity: false, w9OnFile: false, bankNameMatch: false, badgesJson: "[]", bio: "General handyman work.", zipCode: "48205", yearsInBusiness: 2, googleRating: 4.1, googleReviewCount: 9, verificationStatus: "PENDING", createdAt: d(-6) } });
+  await prisma.contractorProfile.create({ data: { legalName: "New Center Low Voltage LLC", entityType: "LLC", primaryTrade: "Low-Voltage/Security", einMasked: "**-***7763", laraLicenseNumber: "MI-ELEC-6119920", laraVerified: true, glCoverageAmount: 1000000, glExpiresAt: d(300), net45Capacity: true, w9OnFile: true, bankNameMatch: false, badgesJson: JSON.stringify(["Detroit-Based"]), bio: "Structured cabling and CCTV.", zipCode: "48202", yearsInBusiness: 3, googleRating: 4.4, googleReviewCount: 17, verificationStatus: "PENDING", createdAt: d(-4) } });
 
   // Sub-tier COI vault for the prime GCs
   const corktown = profiles[5];
@@ -98,7 +108,7 @@ async function main() {
     { negotiationId: "26LS0433", title: "Vacant Lot Mowing & Blight Maintenance — District 5", solicitationType: "RFA", tradeCategory: "Landscaping", department: "Land Bank / GSD", openDate: d(0), closeDate: d(30) },
   ];
   for (const x of digest) {
-    await prisma.municipalBidDigest.create({ data: { ...x, sourcePortal: x.negotiationId.startsWith("DHC") ? "dhcmi.org/procurement" : "detroitmi.gov/supplier" } });
+    await prisma.municipalBidDigest.create({ data: { ...x, sourcePortal: x.negotiationId.startsWith("DHC") ? "Detroit Housing Commission" : "City of Detroit supplier portal", isSample: true } });
   }
 
   // Active job postings
@@ -115,24 +125,104 @@ async function main() {
     { jobId: j4.id, contractorId: profiles[2].id, amount: 4150, timelineEstimate: "8 days", notes: "" },
   ] });
 
-  // Completed job with escrow in inspection, plus history
-  const done = await prisma.jobPosting.create({ data: { buyerId: cont.id, title: "Boiler Room Emergency Repair — Lafayette Towers", description: "Emergency boiler repair.", tradeCategory: "HVAC", zipCode: "48207", budgetMin: 6000, budgetMax: 9000, timeline: "Completed", status: "COMPLETED" } });
-  const small = await prisma.jobPosting.create({ data: { buyerId: cont.id, title: "Gutter Repair — 4 Townhomes", description: "Gutter repair.", tradeCategory: "Roofing", zipCode: "48075", budgetMin: 1500, budgetMax: 2500, timeline: "Completed", status: "COMPLETED" } });
-  await prisma.escrowTransaction.createMany({ data: [
-    { jobId: done.id, totalAmount: 7800, depositAmount: 2340, platformFeePercent: 5, platformFeeAmount: 390, netPayoutAmount: 7410, status: "IN_INSPECTION", inspectionWindowEndsAt: d(4) },
-    { jobId: small.id, totalAmount: 2100, depositAmount: 630, platformFeePercent: 10, platformFeeAmount: 210, netPayoutAmount: 1890, status: "RELEASED", inspectionWindowEndsAt: d(-3) },
-    { jobId: j4.id, totalAmount: 4150, depositAmount: 1245, platformFeePercent: 10, platformFeeAmount: 415, netPayoutAmount: 3735, status: "FUNDED" },
-  ] });
+  // ---------- Placeholder before/after images (clearly sample artwork) ----------
+  const art = (label: string, a: string, b: string) =>
+    "data:image/svg+xml;base64," +
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/><text x="24" y="392" font-family="Arial" font-size="28" font-weight="bold" fill="#fff">${label}</text><text x="24" y="44" font-family="Arial" font-size="16" fill="#ffffffcc">SAMPLE PHOTO</text></svg>`,
+    ).toString("base64");
+
+  const fee = (t: number) => (t >= 5000 ? 5 : 10);
+  const mkEscrow = (jobId: string, contractorId: string, total: number, extra: Record<string, unknown>) => {
+    const pct = fee(total);
+    const f = Math.round((total * pct) / 100);
+    return prisma.escrowTransaction.create({
+      data: { jobId, contractorId, totalAmount: total, depositAmount: Math.round(total * 0.3), platformFeePercent: pct, platformFeeAmount: f, netPayoutAmount: total - f, ...extra },
+    });
+  };
+  const doneJob = (buyerId: string, title: string, trade: string, zip: string, amt: number, daysAgo: number, status = "COMPLETED") =>
+    prisma.jobPosting.create({ data: { buyerId, title, description: title, tradeCategory: trade, zipCode: zip, budgetMin: Math.round(amt * 0.9), budgetMax: Math.round(amt * 1.1), timeline: "Completed", status, createdAt: d(-daysAgo) } });
+
+  // History: released escrows over the last few months (drives revenue numbers)
+  const history: [string, string, string, string, number, number, number][] = [
+    [cont.id, "Boiler Room Emergency Repair — Lafayette Towers", "HVAC", "48207", 7800, 70, 0],
+    [cont.id, "Gutter Repair — 4 Townhomes", "Roofing", "48075", 2100, 55, 10],
+    [uprep.id, "Gym Floor Outlet & Panel Upgrade", "Electrical", "48202", 12400, 48, 1],
+    [city.id, "Rec Center Parking Lot Snow Contract (Jan)", "Landscaping", "48215", 9600, 40, 4],
+    [dhc.id, "Unit Turn Plumbing — 6 Units", "Plumbing", "48204", 4300, 33, 2],
+    [cont.id, "Lobby Camera & Fob Reader Install", "Low-Voltage/Security", "48201", 6800, 26, 6],
+    [uprep.id, "Classroom Wing Ceiling & Lighting Refresh", "Commercial Alteration", "48216", 31500, 18, 5],
+  ];
+  for (const [buyerId, title, trade, zip, amt, ago, pi] of history) {
+    const j = await doneJob(buyerId, title, trade, zip, amt, ago + 20);
+    await mkEscrow(j.id, profiles[pi].id, amt, { status: "RELEASED", releasedAt: d(-ago), releaseReason: ago % 2 ? "AUTO_INSPECTION_WINDOW" : "BUYER_APPROVED", createdAt: d(-ago - 14) });
+  }
+
+  // DHC job in its 7-day inspection window (demo buyer can approve or flag)
+  const dhcDone = await doneJob(dhc.id, "DHC Scattered-Site Furnace Replacements (Phase 1)", "HVAC", "48207", 46200, 12, "IN_PROGRESS");
+  const insp = await mkEscrow(dhcDone.id, mcc.id, 46200, { status: "PROOF_SUBMITTED", inspectionWindowEndsAt: d(5), createdAt: d(-12) });
+  await prisma.completionProof.create({ data: { escrowId: insp.id, beforeImage: art("Before: failed 1998 furnace", "#475569", "#1e293b"), afterImage: art("After: 96% AFUE furnace installed", "#2563eb", "#1e3a8a"), note: "6 of 6 units complete. Permits closed, startup sheets attached." } });
+
+  // Continental job funded and in progress
+  const contJob = await doneJob(cont.id, "Laundry Room Electrical Upgrade — 2 Buildings", "Electrical", "48238", 3900, 6, "IN_PROGRESS");
+  await mkEscrow(contJob.id, profiles[8].id, 3900, { status: "FUNDED", createdAt: d(-5) });
+
+  // Disputed job awaiting contractor response (routes to Ops automatically)
+  const dispJob = await doneJob(cont.id, "Senior Center Gutter & Downspout Replacement", "Roofing", "48075", 3400, 15, "IN_PROGRESS");
+  const dispEsc = await mkEscrow(dispJob.id, profiles[10].id, 3400, { status: "DISPUTED", createdAt: d(-15) });
+  await prisma.completionProof.create({ data: { escrowId: dispEsc.id, beforeImage: art("Before: sagging gutters", "#64748b", "#334155"), afterImage: art("After: new 6in seamless gutters", "#0ea5e9", "#1e40af") } });
+  await prisma.dispute.create({ data: { escrowId: dispEsc.id, raisedBy: "BUYER", reason: "Two downspouts on the north side still drain onto the walkway.", buyerEvidence: "Photos from Dec 2 rain show water pooling at the north entrance.", createdAt: d(-1) } });
+
+  // Demo contractor (Corktown) jobs: one waiting for completion photos, one finished (can publish a spotlight)
+  const ckActive = await doneJob(dhc.id, "DHC Community Room Accessible Entry & Ramp", "Commercial Alteration", "48207", 28600, 9, "IN_PROGRESS");
+  await mkEscrow(ckActive.id, corktown.id, 28600, { status: "FUNDED", createdAt: d(-8) });
+  const ckDone = await doneJob(cont.id, "Leasing Office ADA Counter & Door Hardware", "Commercial Alteration", "48216", 11800, 30);
+  const ckEsc = await mkEscrow(ckDone.id, corktown.id, 11800, { status: "RELEASED", releasedAt: d(-3), releaseReason: "BUYER_APPROVED", createdAt: d(-24) });
+  await prisma.completionProof.create({ data: { escrowId: ckEsc.id, beforeImage: art("Before: 1980s leasing counter", "#64748b", "#1e293b"), afterImage: art("After: ADA counter + lever hardware", "#d97706", "#1e3a8a"), note: "Punch list complete." } });
+  await prisma.jobPosting.update({ where: { id: j1.id }, data: { requiresSection3: true, buildingType: "PUBLIC_HOUSING", fundingSource: "HUD_CAPITAL_FUND" } });
+
+  // Prime-to-sub teaming on the DHC ADA bid
+  const primeBid = await prisma.bidSubmission.findFirst({ where: { jobId: j1.id, contractorId: corktown.id } });
+  if (primeBid) await prisma.teamMember.create({ data: { bidId: primeBid.id, contractorId: profiles[6].id, role: "SUB", splitPercent: 22 } });
+
+  // Detroit Project Spotlights
+  const spots = [
+    { c: mcc, title: "Boiler plant replacement keeps 140 seniors warm", hood: "Lafayette Park", zip: "48207", review: "Saved us a winter. Zero downtime for residents.", who: "R. King, Lafayette Park Co-op" },
+    { c: corktown, title: "ADA lobby renovation, start to finish in 6 weeks", hood: "Corktown", zip: "48216", review: "On time, clean site, paperwork always complete.", who: "A. Brooks, Continental Management" },
+    { c: profiles[1], title: "96-fixture LED gym retrofit cuts energy use 60%", hood: "Jefferson-Chalmers", zip: "48214", review: "Lights look amazing and the utility rebate covered a third.", who: "Facilities Manager, UPrep" },
+    { c: profiles[4], title: "Year-round grounds care for a 3-campus district", hood: "East English Village", zip: "48215", review: "Snow cleared before the buses every single morning.", who: "Operations, UPrep" },
+  ];
+  for (const [k, s] of spots.entries()) {
+    await prisma.spotlight.create({ data: { contractorId: s.c.id, title: s.title, neighborhood: s.hood, zipCode: s.zip, beforeImage: art("Before", "#64748b", "#1e293b"), afterImage: art("After", k % 2 ? "#d97706" : "#2563eb", "#1e3a8a"), rating: 5, review: s.review, reviewer: s.who, createdAt: d(-k * 6) } });
+  }
+
+  // Other revenue streams
+  const orders: [string, number, string, number][] = [
+    ["CAPABILITY_STATEMENT", 199, "Capability Statement — Corktown Builders", 3],
+    ["CAPABILITY_STATEMENT", 199, "Capability Statement — Eastside Electric", 9],
+    ["CAPABILITY_STATEMENT", 199, "Capability Statement — Midtown SecureTech", 15],
+    ["CAPABILITY_STATEMENT", 199, "Capability Statement — Brightmoor Green", 22],
+    ["CAPABILITY_STATEMENT", 199, "Capability Statement — Rouge River Roofing", 41],
+    ["CONCIERGE_ORGANIZED", 1000, "Bid-Ready intake — Belle Isle Grounds", 12],
+    ["CONCIERGE_DISORGANIZED", 1500, "Bid-Ready intake — Wolverine Power & Light", 37],
+    ["FACTORING_REFERRAL", 693, "1.5% referral on $46,200 DHC invoice", 4],
+    ["FACTORING_REFERRAL", 473, "1.5% referral on $31,500 UPrep invoice", 17],
+  ];
+  for (const [kind, amount, description, ago] of orders) await prisma.revenueOrder.create({ data: { kind, amount, description, createdAt: d(-ago) } });
 
   await prisma.workshopRegistration.createMany({ data: [
-    { name: "Darnell Price", email: "dprice@demo.com", companyName: "Price Electric LLC", tier: "VIP", pricePaid: 1497, trialCodeIssued: "BIGPIVOT60" },
-    { name: "Keisha Morgan", email: "kmorgan@demo.com", companyName: "Morgan Mechanical", tier: "ELITE", pricePaid: 697, trialCodeIssued: "BIGPIVOT60" },
+    { name: "Darnell Price", email: "dprice@demo.com", companyName: "Price Electric LLC", tier: "VIP", pricePaid: 1497, trialCodeIssued: "BIGPIVOT60", checkedIn: true },
+    { name: "Keisha Morgan", email: "kmorgan@demo.com", companyName: "Morgan Mechanical", tier: "ELITE", pricePaid: 697, trialCodeIssued: "BIGPIVOT60", checkedIn: true },
     { name: "Luis Ortega", email: "lortega@demo.com", companyName: "Ortega Concrete LLC", tier: "POWER", pricePaid: 297, trialCodeIssued: "BIGPIVOT60" },
     { name: "Brenda Hayes", email: "bhayes@demo.com", companyName: "Hayes Cleaning Co.", tier: "POWER", pricePaid: 297, trialCodeIssued: null },
     { name: "Andre Wilson", email: "awilson@demo.com", companyName: "Wilson Roofing", tier: "ELITE", pricePaid: 697, trialCodeIssued: "BIGPIVOT60" },
   ] });
 
-  console.log(`Seeded ${profiles.length} verified contractors, ${digest.length} bid digest rows, 4 open jobs.`);
+  await prisma.auditEvent.createMany({ data: [
+    { actor: "seed", action: "platform.launched", detailJson: JSON.stringify({ note: "Demo data loaded" }) },
+  ] });
+
+  console.log(`Seeded ${profiles.length} verified contractors, ${digest.length} bid digest rows, 4 open jobs, revenue history, spotlights and a dispute.`);
 }
 
 main().finally(() => prisma.$disconnect());

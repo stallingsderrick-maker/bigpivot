@@ -1,35 +1,52 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { Bell, ShieldCheck } from "lucide-react";
 import type { DemoRole } from "@/lib/constants";
+import { prisma } from "@/lib/prisma";
+import { notificationScope } from "@/app/actions";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   PUBLIC: [
     { href: "/contractors", label: "Find Contractors" },
     { href: "/bids", label: "Bid Board" },
-    { href: "/contractor/onboarding", label: "Get Verified" },
+    { href: "/showcase", label: "Showcase" },
+    { href: "/trust-ledger", label: "Trust Ledger" },
     { href: "/workshop", label: "Workshop" },
   ],
   CONTRACTOR: [
+    { href: "/contractor", label: "My Dashboard" },
     { href: "/bids", label: "Bid Board" },
     { href: "/contractor/capability-statement", label: "Capability Statement" },
-    { href: "/contractor/onboarding", label: "My Verification" },
-    { href: "/contractors", label: "Directory" },
+    { href: "/showcase", label: "Showcase" },
   ],
   BUYER_MUNICIPAL: [
+    { href: "/buyer", label: "My Dashboard" },
     { href: "/buyer/jobs/new", label: "Post a Scope" },
     { href: "/contractors", label: "Verified Contractors" },
-    { href: "/bids", label: "Bid Board" },
-    { href: "/checkout/demo", label: "Escrow Checkout" },
+    { href: "/trust-ledger", label: "Trust Ledger" },
   ],
-  ADMIN: [
-    { href: "/admin", label: "Command Center" },
+  OPS_DIRECTOR: [
+    { href: "/ops", label: "Ops Portal" },
     { href: "/contractors", label: "Directory" },
     { href: "/bids", label: "Bid Board" },
-    { href: "/checkout/demo", label: "Escrow" },
+    { href: "/trust-ledger", label: "Trust Ledger" },
+  ],
+  SUPER_ADMIN: [
+    { href: "/admin", label: "Command Center" },
+    { href: "/admin/revenue", label: "Revenue" },
+    { href: "/ops", label: "Ops Portal" },
+    { href: "/bids", label: "Bid Board" },
+    { href: "/trust-ledger", label: "Trust Ledger" },
   ],
 };
 
-export function SiteHeader({ role }: { role: DemoRole }) {
+export async function SiteHeader({ role, theme }: { role: DemoRole; theme: "light" | "dark" }) {
+  const scope = await notificationScope(role);
+  const unread = scope ? await prisma.notification.count({ where: { ...scope, readAt: null, channel: "IN_APP" } }) : 0;
+  const cta =
+    role === "BUYER_MUNICIPAL" ? { href: "/buyer/jobs/new", label: "Post a Scope" }
+    : role === "PUBLIC" ? { href: "/contractor/onboarding", label: "Get Verified" }
+    : null;
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
@@ -42,22 +59,25 @@ export function SiteHeader({ role }: { role: DemoRole }) {
             <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">Sedart Trades Marketplace</span>
           </span>
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {NAV[role].map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-card hover:text-navy">
-              {n.label}
-            </Link>
+            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-card hover:text-navy">{n.label}</Link>
           ))}
         </nav>
-        <Link href={role === "BUYER_MUNICIPAL" ? "/buyer/jobs/new" : "/contractor/onboarding"} className="btn-primary hidden sm:inline-flex">
-          {role === "BUYER_MUNICIPAL" ? "Post a Scope" : "Get Verified"}
-        </Link>
+        <div className="flex items-center gap-1">
+          <ThemeToggle initial={theme} />
+          {scope && (
+            <Link href="/notifications" className="relative rounded-lg p-2 text-slate-600 hover:bg-card" aria-label={`${unread} unread notifications`}>
+              <Bell className="h-5 w-5" />
+              {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+            </Link>
+          )}
+          {cta && <Link href={cta.href} className="btn-primary ml-2 hidden sm:inline-flex">{cta.label}</Link>}
+        </div>
       </div>
-      <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-2 py-1 md:hidden">
+      <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-2 py-1 lg:hidden">
         {NAV[role].map((n) => (
-          <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-slate-700">
-            {n.label}
-          </Link>
+          <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-slate-700">{n.label}</Link>
         ))}
       </nav>
     </header>

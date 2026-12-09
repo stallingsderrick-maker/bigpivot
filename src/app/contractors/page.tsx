@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { publicContractorSelect, parseJson } from "@/lib/public";
 import { TRADES } from "@/lib/constants";
 import { BadgeList, Stars, VerifiedPill } from "@/components/Badges";
+import { TierBadge } from "@/components/TierBadge";
+import { tierFor } from "@/lib/trust";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -35,11 +37,15 @@ export default async function ContractorsPage({ searchParams }: { searchParams: 
   if (get("bonded")) and.push({ hasPerformanceBond: true });
   if (get("davisBacon")) and.push({ davisBaconReady: true });
 
-  const list = await prisma.contractorProfile.findMany({
+  const rows = await prisma.contractorProfile.findMany({
     where,
-    select: publicContractorSelect,
-    orderBy: [{ googleRating: "desc" }, { googleReviewCount: "desc" }],
+    select: { ...publicContractorSelect, _count: { select: { references: { where: { verified: true } } } } },
   });
+  // Municipal Elite first, then by Trust Score (priority placement perk)
+  const rank = { MUNICIPAL_ELITE: 0, GOLD_STANDARD: 1, VERIFIED_PRO: 2 } as const;
+  const list = rows
+    .map((c) => ({ ...c, t: tierFor({ ...c, verifiedReferences: c._count.references }) }))
+    .sort((a, b) => rank[a.t.tier] - rank[b.t.tier] || b.t.score - a.t.score);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
@@ -96,6 +102,7 @@ export default async function ContractorsPage({ searchParams }: { searchParams: 
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-bold text-slate-900">{c.dbaName ?? c.legalName}</h2>
                       <VerifiedPill />
+                      <TierBadge tier={c.t.tier} fast={c.t.fastResponder} />
                     </div>
                     {c.dbaName && <p className="text-xs text-slate-500">{c.legalName}</p>}
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
@@ -113,7 +120,7 @@ export default async function ContractorsPage({ searchParams }: { searchParams: 
                     </div>
                   </div>
                   <div className="flex items-start sm:flex-col sm:items-end">
-                    <span className="btn-primary">View Profile</span>
+                    <span className="flex flex-col items-end gap-1"><span className="text-xs font-bold text-slate-500">Trust {c.t.score}</span><span className="btn-primary">View Profile</span></span>
                   </div>
                 </div>
               </Link>

@@ -7,14 +7,14 @@ datasource db {
   url      = "file:./dev.db"
 }
 
-// Roles: ADMIN | CONTRACTOR | BUYER_MUNICIPAL | BUYER_COMMERCIAL (SQLite has no enums)
+// Roles: SUPER_ADMIN | OPS_DIRECTOR | CONTRACTOR | BUYER_MUNICIPAL | BUYER_COMMERCIAL (SQLite has no enums)
 model User {
-  id          String              @id @default(cuid())
-  email       String              @unique
+  id          String       @id @default(cuid())
+  email       String       @unique
   name        String
-  role        String              @default("CONTRACTOR")
+  role        String       @default("CONTRACTOR")
   orgName     String?
-  createdAt   DateTime            @default(now())
+  createdAt   DateTime     @default(now())
   contractor  ContractorProfile?
   jobPostings JobPosting[]
 }
@@ -25,7 +25,11 @@ model ContractorProfile {
   user                      User?                 @relation(fields: [userId], references: [id])
   legalName                 String
   dbaName                   String?
-  entityType                String // LLC | CORPORATION | S_CORP
+  ownerFirstName            String                @default("")
+  ownerLastName             String                @default("")
+  phone                     String                @default("")
+  email                     String                @default("")
+  entityType                String
   primaryTrade              String
   einMasked                 String
   laraLicenseNumber         String
@@ -47,11 +51,21 @@ model ContractorProfile {
   yearsInBusiness           Int                   @default(1)
   googleRating              Float                 @default(0)
   googleReviewCount         Int                   @default(0)
+  avgResponseHours          Float                 @default(12)
+  completedJobs             Int                   @default(0)
+  disputesCount             Int                   @default(0)
+  subscriptionStatus        String                @default("NONE") // NONE | TRIAL | ACTIVE | CANCELED
+  subscriptionPrice         Int                   @default(49)
+  trialEndsAt               DateTime?
+  referralCredits           Int                   @default(0)
+  referredByToken           String?
   verificationStatus        String                @default("PENDING") // PENDING | VERIFIED | REJECTED
   createdAt                 DateTime              @default(now())
   subCOIs                   SubcontractorCOI[]
   references                ContractorReference[]
   bids                      BidSubmission[]
+  teamSlots                 TeamMember[]
+  spotlights                Spotlight[]
 }
 
 model SubcontractorCOI {
@@ -62,7 +76,7 @@ model SubcontractorCOI {
   trade          String
   glPolicyNumber String
   expiresAt      DateTime
-  status         String            @default("ACTIVE") // ACTIVE | EXPIRING | EXPIRED
+  status         String            @default("ACTIVE")
 }
 
 model ContractorReference {
@@ -83,34 +97,39 @@ model ContractorReference {
 }
 
 model MunicipalBidDigest {
-  id              String   @id @default(cuid())
-  negotiationId   String   @unique
-  title           String
-  solicitationType String // RFA | RFQ | RFP | ITB
-  tradeCategory   String
-  department      String   @default("")
-  openDate        DateTime
-  closeDate       DateTime
-  sourcePortal    String
-  createdAt       DateTime @default(now())
+  id               String   @id @default(cuid())
+  negotiationId    String   @unique
+  title            String
+  solicitationType String
+  tradeCategory    String
+  department       String   @default("")
+  openDate         DateTime
+  closeDate        DateTime
+  sourcePortal     String
+  isSample         Boolean  @default(true)
+  createdAt        DateTime @default(now())
 }
 
 model JobPosting {
-  id                     String          @id @default(cuid())
+  id                     String              @id @default(cuid())
   buyerId                String
-  buyer                  User            @relation(fields: [buyerId], references: [id])
+  buyer                  User                @relation(fields: [buyerId], references: [id])
   title                  String
   description            String
   tradeCategory          String
+  buildingType           String              @default("COMMERCIAL")
+  fundingSource          String              @default("PRIVATE")
   zipCode                String
   budgetMin              Int
   budgetMax              Int
   timeline               String
-  requiresBond           Boolean         @default(false)
-  requiresPrevailingWage Boolean         @default(false)
-  preferredBadgesJson    String          @default("[]")
-  status                 String          @default("OPEN") // OPEN | AWARDED | IN_PROGRESS | COMPLETED
-  createdAt              DateTime        @default(now())
+  requiresBond           Boolean             @default(false)
+  requiresPrevailingWage Boolean             @default(false)
+  requiresSection3       Boolean             @default(false)
+  preferredBadgesJson    String              @default("[]")
+  closesAt               DateTime?
+  status                 String              @default("OPEN") // OPEN | AWARDED | IN_PROGRESS | COMPLETED
+  createdAt              DateTime            @default(now())
   bids                   BidSubmission[]
   escrows                EscrowTransaction[]
 }
@@ -124,22 +143,82 @@ model BidSubmission {
   amount           Int
   timelineEstimate String
   notes            String            @default("")
-  status           String            @default("SUBMITTED") // SUBMITTED | SHORTLISTED | AWARDED | DECLINED
+  status           String            @default("SUBMITTED")
   createdAt        DateTime          @default(now())
+  team             TeamMember[]
+}
+
+// Prime-to-sub teaming: a sub attached to a prime's bid with a payout split
+model TeamMember {
+  id           String            @id @default(cuid())
+  bidId        String
+  bid          BidSubmission     @relation(fields: [bidId], references: [id], onDelete: Cascade)
+  contractorId String
+  contractor   ContractorProfile @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  role         String            @default("SUB")
+  splitPercent Float
 }
 
 model EscrowTransaction {
   id                     String     @id @default(cuid())
   jobId                  String
   job                    JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  contractorId           String?
   totalAmount            Int
   depositAmount          Int
   platformFeePercent     Float
   platformFeeAmount      Int
   netPayoutAmount        Int
-  status                 String     @default("FUNDED") // FUNDED | IN_INSPECTION | RELEASED | DISPUTED
+  // FUNDED | PROOF_SUBMITTED (7-day inspection running) | RELEASED | DISPUTED | REFUNDED
+  status                 String     @default("FUNDED")
   inspectionWindowEndsAt DateTime?
+  releasedAt             DateTime?
+  releaseReason          String?
+  splitsJson             String     @default("[]")
   createdAt              DateTime   @default(now())
+  proofs                 CompletionProof[]
+  disputes               Dispute[]
+}
+
+model CompletionProof {
+  id          String            @id @default(cuid())
+  escrowId    String
+  escrow      EscrowTransaction @relation(fields: [escrowId], references: [id], onDelete: Cascade)
+  beforeImage String // data URL (resized client-side)
+  afterImage  String
+  note        String            @default("")
+  createdAt   DateTime          @default(now())
+}
+
+model Dispute {
+  id              String            @id @default(cuid())
+  escrowId        String
+  escrow          EscrowTransaction @relation(fields: [escrowId], references: [id], onDelete: Cascade)
+  raisedBy        String // BUYER | CONTRACTOR
+  reason          String
+  buyerEvidence   String            @default("")
+  contractorEvidence String         @default("")
+  summary         String            @default("")
+  status          String            @default("EVIDENCE_REQUESTED") // EVIDENCE_REQUESTED | READY_FOR_REVIEW | RESOLVED
+  resolution      String? // RELEASE | REFUND | SPLIT
+  createdAt       DateTime          @default(now())
+  resolvedAt      DateTime?
+}
+
+model Spotlight {
+  id           String            @id @default(cuid())
+  contractorId String
+  contractor   ContractorProfile @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  title        String
+  neighborhood String
+  zipCode      String
+  beforeImage  String
+  afterImage   String
+  rating       Int               @default(5)
+  review       String            @default("")
+  reviewer     String            @default("")
+  published    Boolean           @default(true)
+  createdAt    DateTime          @default(now())
 }
 
 model WorkshopRegistration {
@@ -147,8 +226,86 @@ model WorkshopRegistration {
   name            String
   email           String
   companyName     String
-  tier            String // POWER | ELITE | VIP
+  tier            String
   pricePaid       Int
   trialCodeIssued String?
+  checkedIn       Boolean  @default(false)
   createdAt       DateTime @default(now())
+}
+
+// Revenue events other than escrow fees and subscriptions
+model RevenueOrder {
+  id           String   @id @default(cuid())
+  kind         String // CAPABILITY_STATEMENT | CONCIERGE_ORGANIZED | CONCIERGE_DISORGANIZED | FACTORING_REFERRAL | WORKSHOP
+  amount       Int
+  description  String   @default("")
+  contractorId String?
+  createdAt    DateTime @default(now())
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  audience    String // SUPER_ADMIN | OPS_DIRECTOR | CONTRACTOR | BUYER
+  contractorId String?
+  buyerId     String?
+  channel     String    @default("IN_APP") // IN_APP | EMAIL | SMS
+  kind        String
+  title       String
+  body        String
+  link        String?
+  dedupeKey   String?   @unique
+  deliveryStatus String @default("SIMULATED") // SIMULATED | SENT | FAILED
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  actor      String
+  action     String
+  entity     String   @default("")
+  entityId   String   @default("")
+  detailJson String   @default("{}")
+  createdAt  DateTime @default(now())
+}
+
+model CopilotMessage {
+  id          String   @id @default(cuid())
+  threadId    String   @default("main")
+  role        String // user | assistant
+  contentJson String // full Anthropic content blocks (append-only replay)
+  displayText String   @default("")
+  pagePath    String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model ChangeRequest {
+  id          String   @id @default(cuid())
+  kind        String // SETTING | CODE
+  title       String
+  spec        String
+  payloadJson String   @default("{}")
+  status      String   @default("PROPOSED") // PROPOSED | APPLIED | ISSUE_OPENED | REJECTED
+  externalUrl String?
+  createdBy   String   @default("copilot")
+  createdAt   DateTime @default(now())
+  decidedAt   DateTime?
+}
+
+model UserPreference {
+  key        String   @id // e.g. "CONTRACTOR:dashboard"
+  valueJson  String
+  updatedAt  DateTime @updatedAt
+}
+
+model SystemStatus {
+  key       String   @id // e.g. "automations.lastRun", "bidFeed.lastOk"
+  value     String
+  updatedAt DateTime @updatedAt
 }

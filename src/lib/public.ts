@@ -22,6 +22,10 @@ export const publicContractorSelect = {
   googleRating: true,
   googleReviewCount: true,
   verificationStatus: true,
+  avgResponseHours: true,
+  completedJobs: true,
+  disputesCount: true,
+  ownerFirstName: true,
 } as const;
 
 export function parseJson<T>(s: string | null | undefined, fallback: T): T {

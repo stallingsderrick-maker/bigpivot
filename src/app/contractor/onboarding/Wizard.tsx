@@ -50,7 +50,7 @@ const DEMO: OnboardingInput = {
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-export function OnboardingWizard() {
+export function OnboardingWizard({ referredByToken }: { referredByToken?: string }) {
   const [step, setStep] = useState(0);
   const [now] = useState(() => Date.now());
   const [f, setF] = useState<OnboardingInput>(INITIAL);
@@ -365,7 +365,7 @@ export function OnboardingWizard() {
                 </div>
               </div>
               {done && !done.ok && <p className="text-sm font-medium text-red-600">{done.error}</p>}
-              <button disabled={pending || refCount < 3 || !f.legalName} onClick={() => start(async () => setDone(await submitOnboarding(f)))} className="btn-primary w-full py-3 text-base">
+              <button disabled={pending || refCount < 3 || !f.legalName} onClick={() => start(async () => setDone(await submitOnboarding({ ...f, referredByToken })))} className="btn-primary w-full py-3 text-base">
                 {pending ? "Submitting…" : "Submit for Verification"}
               </button>
             </div>

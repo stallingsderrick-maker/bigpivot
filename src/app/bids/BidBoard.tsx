@@ -2,18 +2,21 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Building2, CalendarClock, CheckCircle2, ExternalLink, Gavel, Landmark, Lock, Send, ShieldCheck, X } from "lucide-react";
+import { Building2, CalendarClock, CheckCircle2, ExternalLink, FileDown, Gavel, Landmark, Lock, Plus, Send, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { submitQuote } from "@/app/actions";
 import { TRADES, type DemoRole } from "@/lib/constants";
-import { feeBreakdown, usd } from "@/lib/fees";
+import { feeBreakdown, usd, type FeeSettings } from "@/lib/fees";
+import type { Tier } from "@/lib/trust";
 
+type Me = { name: string; tier: Tier; isPrime: boolean } | null;
+type Sub = { id: string; name: string; trade: string; badges: string[] };
 type Digest = { id: string; negotiationId: string; title: string; solicitationType: string; tradeCategory: string; department: string; openDate: string; closeDate: string; sourcePortal: string };
 type Job = { id: string; title: string; description: string; tradeCategory: string; zipCode: string; budgetMin: number; budgetMax: number; timeline: string; requiresBond: boolean; requiresPrevailingWage: boolean; preferredBadges: string[]; buyerOrg: string; bidCount: number };
 
 const daysLeft = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-export function BidBoard({ role, digest, jobs }: { role: DemoRole; digest: Digest[]; jobs: Job[] }) {
+export function BidBoard({ role, digest, jobs, fees, me, subPool }: { role: DemoRole; digest: Digest[]; jobs: Job[]; fees: FeeSettings; me: Me; subPool: Sub[] }) {
   const [tab, setTab] = useState<"scopes" | "digest">("scopes");
   const [trade, setTrade] = useState("");
   const [active, setActive] = useState<Job | null>(null);
@@ -79,7 +82,10 @@ export function BidBoard({ role, digest, jobs }: { role: DemoRole; digest: Diges
                 <div><div className="text-slate-500">Quotes</div><div className="font-bold text-slate-900">{j.bidCount} submitted</div></div>
               </div>
               <div className="mt-4 flex-1" />
-              <button onClick={() => setActive(j)} className="btn-primary w-full"><Send className="h-4 w-4" /> Submit Quote</button>
+              <div className="flex gap-2">
+                <button onClick={() => setActive(j)} className="btn-primary flex-1"><Send className="h-4 w-4" /> Submit Quote</button>
+                {role === "CONTRACTOR" && <a href={`/api/bid-packet?target=${encodeURIComponent(j.buyerOrg)}&ref=${encodeURIComponent(j.id.slice(-6).toUpperCase())}&title=${encodeURIComponent(j.title)}`} className="btn-secondary" title="Assemble Bid Packet"><FileDown className="h-4 w-4" /> Packet</a>}
+              </div>
             </div>
           ))}
           {fJobs.length === 0 && <p className="text-slate-500">No open scopes for this trade.</p>}
@@ -119,7 +125,8 @@ export function BidBoard({ role, digest, jobs }: { role: DemoRole; digest: Diges
                         <CalendarClock className="h-3 w-3" /> {left < 0 ? "Closed" : `${left} days left`}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="space-y-1 px-4 py-3 text-right">
+                      {role === "CONTRACTOR" && <a href={`/api/bid-packet?target=${encodeURIComponent(d.department || "City of Detroit")}&ref=${encodeURIComponent(d.negotiationId)}&title=${encodeURIComponent(d.title)}`} className="btn-primary px-3 py-1.5 text-xs"><FileDown className="h-3.5 w-3.5" /> Assemble Bid Packet</a>}
                       <button
                         onClick={() => setTracked((s) => { const n = new Set(s); if (n.has(d.id)) n.delete(d.id); else n.add(d.id); return n; })}
                         className={tracked.has(d.id) ? "btn-gold px-3 py-1.5 text-xs" : "btn-secondary px-3 py-1.5 text-xs"}
@@ -133,25 +140,26 @@ export function BidBoard({ role, digest, jobs }: { role: DemoRole; digest: Diges
             </tbody>
           </table>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-card px-4 py-3 text-xs text-slate-500">
-            <span>Source format: City of Detroit Daily Bid Digest (detroitmi.gov/supplier). Submit official responses through the city portal.</span>
+            <span>Sample rows shown in the format of the City of Detroit daily bid digest. Official responses are submitted through the City / DHC portals.</span>
             <span className="flex items-center gap-1"><ExternalLink className="h-3 w-3" /> Need help? Concierge Bid-Ready from $1,000</span>
           </div>
         </div>
       )}
 
-      {active && <QuoteModal job={active} role={role} onClose={() => setActive(null)} />}
+      {active && <QuoteModal job={active} role={role} fees={fees} me={me} subPool={subPool} onClose={() => setActive(null)} />}
     </div>
   );
 }
 
-function QuoteModal({ job, role, onClose }: { job: Job; role: DemoRole; onClose: () => void }) {
+function QuoteModal({ job, role, fees: feeSettings, me, subPool, onClose }: { job: Job; role: DemoRole; fees: FeeSettings; me: Me; subPool: Sub[]; onClose: () => void }) {
+  const [team, setTeam] = useState<{ contractorId: string; splitPercent: number }[]>([]);
   const [amount, setAmount] = useState(String(Math.round((job.budgetMin + job.budgetMax) / 2)));
   const [timeline, setTimeline] = useState("");
   const [notes, setNotes] = useState("");
-  const [result, setResult] = useState<{ ok: boolean; error?: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; error?: string; scrubbed?: number } | null>(null);
   const [pending, start] = useTransition();
   const n = Number(amount) || 0;
-  const fees = feeBreakdown(n);
+  const fees = feeBreakdown(n, 30, feeSettings, me?.tier);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onClick={onClose}>
@@ -168,7 +176,7 @@ function QuoteModal({ job, role, onClose }: { job: Job; role: DemoRole; onClose:
           <div className="py-8 text-center">
             <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
             <h4 className="mt-3 text-xl font-bold text-navy">Quote submitted</h4>
-            <p className="mt-1 text-sm text-slate-600">{job.buyerOrg} has been notified. Your verified badges, COI and references are attached automatically.</p>
+            <p className="mt-1 text-sm text-slate-600">{job.buyerOrg} has been notified. Your verified badges, COI and references are attached automatically.{result.scrubbed ? " Contact info in your notes was hidden until the deposit is funded." : ""}</p>
             <button onClick={onClose} className="btn-primary mt-5">Done</button>
           </div>
         ) : role !== "CONTRACTOR" ? (
@@ -183,11 +191,11 @@ function QuoteModal({ job, role, onClose }: { job: Job; role: DemoRole; onClose:
             className="mt-5 space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              start(async () => setResult(await submitQuote({ jobId: job.id, amount: n, timelineEstimate: timeline, notes })));
+              start(async () => setResult(await submitQuote({ jobId: job.id, amount: n, timelineEstimate: timeline, notes, team })));
             }}
           >
             <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-gold">
-              <ShieldCheck className="h-4 w-4" /> Bidding as Corktown Builders Group LLC — Verified
+              <ShieldCheck className="h-4 w-4" /> Bidding as {me?.name ?? "verified contractor"} — Verified
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -203,10 +211,29 @@ function QuoteModal({ job, role, onClose }: { job: Job; role: DemoRole; onClose:
               <label className="label">Scope notes</label>
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Approach, inclusions/exclusions, subs…" className="input" />
             </div>
+            {me?.isPrime && (
+              <div className="rounded-lg border border-dashed border-brand/40 bg-blue-50/40 p-3">
+                <div className="flex items-center justify-between text-sm font-semibold text-navy"><span className="flex items-center gap-1"><Users className="h-4 w-4" /> Team with certified subs (split-bid)</span>
+                  <button type="button" onClick={() => setTeam([...team, { contractorId: "", splitPercent: 15 }])} className="text-xs text-brand"><Plus className="inline h-3.5 w-3.5" /> Add sub</button></div>
+                {team.map((t, i) => (
+                  <div key={i} className="mt-2 flex gap-2">
+                    <select className="input py-1 text-xs" value={t.contractorId} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, contractorId: e.target.value } : x)))}>
+                      <option value="">Choose a verified sub…</option>
+                      {subPool.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.trade}{s.badges.length ? ` · ${s.badges.join("/")}` : ""}</option>)}
+                    </select>
+                    <input type="number" className="input w-20 py-1 text-xs" value={t.splitPercent} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, splitPercent: Number(e.target.value) } : x)))} />
+                    <span className="self-center text-xs">%</span>
+                    <button type="button" onClick={() => setTeam(team.filter((_, j) => j !== i))} aria-label="Remove"><Trash2 className="h-4 w-4 text-slate-400" /></button>
+                  </div>
+                ))}
+                {team.length > 0 && <p className="mt-1 text-xs text-slate-500">Split payouts route automatically from escrow. Sub COIs are tracked in your vault.</p>}
+              </div>
+            )}
+            <p className="text-xs text-slate-500">Phone numbers, emails and links in notes are hidden until the buyer funds the deposit — keeps everyone protected by escrow.</p>
             <div className="rounded-lg border border-slate-200 bg-card p-3 text-sm">
               <div className="flex justify-between"><span className="text-slate-600">Platform fee ({fees.pct}% · {fees.tier})</span><span>−{usd(fees.fee)}</span></div>
               <div className="mt-1 flex justify-between font-bold text-navy"><span>Your net payout (via escrow)</span><span>{usd(fees.net)}</span></div>
-              <p className="mt-1 text-xs text-slate-500">Released after a 7-day post-completion inspection hold.</p>
+              <p className="mt-1 text-xs text-slate-500">Released after a {feeSettings.inspectionDays}-day post-completion inspection hold.</p>
             </div>
             {result?.error && <p className="text-sm text-red-600">{result.error}</p>}
             <button disabled={pending} className="btn-primary w-full">{pending ? "Submitting…" : "Submit Quote"}</button>

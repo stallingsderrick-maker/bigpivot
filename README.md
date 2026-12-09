@@ -25,6 +25,27 @@ npm run dev
 
 Open http://localhost:3000. The database is created and seeded automatically on first run.
 
+## Team logins
+
+Use **Derrick (Admin)** or **Regina (Ops)** in the dark demo bar.
+Demo passwords: `derrick-demo` / `regina-demo` — **change them before sharing** (see Going live).
+
+- **Derrick → `/admin`**: Command Center, `/admin/revenue` forecaster, and the **Co-Pilot** (gold robot, bottom-right). Ask it anything: revenue, forecasts, risks, competitors, fee changes, or site changes. Nothing changes until you click Approve.
+- **Regina → `/ops`**: compliance packets (W-9, ACORD GL, LARA), reference checks, disputes, workshop check-in. No access to pricing, code or the Co-Pilot.
+
+## Going live (one-time settings)
+
+Add these as **Codespaces secrets** (github.com → Settings → Codespaces → Secrets) or in `.env.local`. See `.env.example`.
+
+| Setting | What it turns on |
+|---|---|
+| `SUPER_ADMIN_PASSWORD`, `OPS_DIRECTOR_PASSWORD`, `SESSION_SECRET` | Real passwords for Derrick and Regina (required before sharing the site) |
+| `ANTHROPIC_API_KEY` | Full Claude AI for the Co-Pilot and Scope-of-Work drafting (otherwise a built-in demo brain answers) |
+| `GITHUB_TOKEN` | Approved Co-Pilot site changes open a GitHub issue; with the `ANTHROPIC_API_KEY` **repository secret** set, Claude implements it as a pull request automatically (`.github/workflows/claude.yml`) |
+| `BID_FEED_URL` | Pulls a live bid CSV; if it fails, the board keeps serving cached rows and the watchdog alerts Derrick |
+
+Still simulated in this build: Stripe payments, email/SMS delivery (logged in the notification center), LARA lookups, and W-9/COI file storage.
+
 ## Demo walkthrough
 
 Use the dark **Demo Mode** bar at the top to switch roles:

@@ -3,17 +3,19 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2, CreditCard, Hammer, Landmark, Lock, ShieldCheck, Timer, Wallet } from "lucide-react";
-import { fundEscrow } from "@/app/actions";
-import { feeBreakdown, INSPECTION_HOLD_DAYS, LARGE_CONTRACT_THRESHOLD, usd } from "@/lib/fees";
+import { fundEscrowPreview } from "@/app/actions";
+import { feeBreakdown, usd, type FeeSettings } from "@/lib/fees";
 
-export function Checkout({ initialAmount, title, jobId }: { initialAmount: number; title: string; jobId?: string }) {
+export function Checkout({ initialAmount, title, fees }: { initialAmount: number; title: string; fees: FeeSettings }) {
+  const LARGE_CONTRACT_THRESHOLD = fees.threshold;
+  const INSPECTION_HOLD_DAYS = fees.inspectionDays;
   const [amount, setAmount] = useState(initialAmount);
   const [depositPct, setDepositPct] = useState(30);
   const [method, setMethod] = useState<"ach" | "card">("ach");
   const [funded, setFunded] = useState(false);
   const [pending, start] = useTransition();
-  const fb = feeBreakdown(amount, depositPct);
-  const alt = feeBreakdown(amount >= LARGE_CONTRACT_THRESHOLD ? 4800 : 12000);
+  const fb = feeBreakdown(amount, depositPct, fees);
+  const alt = feeBreakdown(amount >= LARGE_CONTRACT_THRESHOLD ? LARGE_CONTRACT_THRESHOLD - 200 : LARGE_CONTRACT_THRESHOLD * 2.4, 30, fees);
 
   const timeline = [
     { i: Wallet, t: "Buyer funds escrow", d: `${usd(amount)} held by Stripe Connect` },
@@ -45,8 +47,8 @@ export function Checkout({ initialAmount, title, jobId }: { initialAmount: numbe
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {[
-                { pct: 10, t: "Standard", d: `Jobs under ${usd(LARGE_CONTRACT_THRESHOLD)}` },
-                { pct: 5, t: "Large Commercial / Gov", d: `Contracts ${usd(LARGE_CONTRACT_THRESHOLD)}+` },
+                { pct: fees.standardFeePct, t: "Standard", d: `Jobs under ${usd(LARGE_CONTRACT_THRESHOLD)}` },
+                { pct: fees.largeFeePct, t: "Large Commercial / Gov", d: `Contracts ${usd(LARGE_CONTRACT_THRESHOLD)}+` },
               ].map((x) => (
                 <div key={x.pct} className={`rounded-xl border-2 p-4 transition ${fb.pct === x.pct ? "border-brand bg-blue-50" : "border-slate-200 opacity-60"}`}>
                   <div className="flex items-center justify-between">
@@ -113,7 +115,7 @@ export function Checkout({ initialAmount, title, jobId }: { initialAmount: numbe
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">Routing/account numbers are tokenized by Stripe and never stored or exposed by Big Pivot.</p>
               </div>
-              <button disabled={pending || amount <= 0} onClick={() => start(async () => { const r = await fundEscrow({ jobId, total: amount, depositPct }); if (r.ok) setFunded(true); })} className="btn-primary mt-5 w-full py-3 text-base">
+              <button disabled={pending || amount <= 0} onClick={() => start(async () => { const r = await fundEscrowPreview({ total: amount, depositPct }); if (r.ok) setFunded(true); })} className="btn-primary mt-5 w-full py-3 text-base">
                 <Lock className="h-4 w-4" /> {pending ? "Funding…" : `Fund Escrow ${usd(amount)}`}
               </button>
             </>

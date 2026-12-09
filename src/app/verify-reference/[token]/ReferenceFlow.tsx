@@ -113,6 +113,7 @@ export function ReferenceFlow({ token, reference, contractor }: Props) {
             <Link href="/buyer/jobs/new" className="btn-primary">Post Your First Scope</Link>
             <Link href="/contractors" className="btn-secondary">Browse Verified Contractors</Link>
           </div>
+          <p className="mt-6 text-sm text-slate-600">Run a trade business too? <Link href={`/contractor/onboarding?ref=${token}`} className="font-semibold text-brand underline">Get verified and start bidding</Link> — {contractor.name} earns a free month for referring you.</p>
         </div>
       )}
     </div>
