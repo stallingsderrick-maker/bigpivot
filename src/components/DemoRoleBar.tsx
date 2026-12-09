@@ -1,15 +1,14 @@
 "use client";
 
 import { useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound, LogOut, Presentation } from "lucide-react";
+import { LogOut, Presentation } from "lucide-react";
 import { DEMO_ROLES, type DemoRole } from "@/lib/constants";
 import { logout, setRole } from "@/app/actions";
 
 const HOME: Record<string, string> = { PUBLIC: "/", CONTRACTOR: "/contractor", BUYER_MUNICIPAL: "/buyer" };
 
-export function DemoRoleBar({ role }: { role: DemoRole }) {
+export function DemoRoleBar({ role, signedInAs }: { role: DemoRole; signedInAs?: string }) {
   const [pending, start] = useTransition();
   const router = useRouter();
   const privileged = role === "SUPER_ADMIN" || role === "OPS_DIRECTOR";
@@ -29,22 +28,17 @@ export function DemoRoleBar({ role }: { role: DemoRole }) {
             {r.label}
           </button>
         ))}
-        <span className="mx-1 h-4 w-px bg-white/20" />
         {privileged ? (
           <>
+            <span className="mx-1 h-4 w-px bg-white/20" />
             <span className="rounded-full bg-gold-bright px-3 py-1 font-semibold text-slate-900">
-              Signed in: {role === "SUPER_ADMIN" ? "Derrick (Admin)" : "Regina (Admin)"}
+              Signed in: {signedInAs}
             </span>
             <button onClick={() => start(() => logout())} className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20">
               <LogOut className="h-3.5 w-3.5" /> Sign out
             </button>
           </>
-        ) : (
-          <>
-            <Link href="/login?as=OPS_DIRECTOR" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20"><KeyRound className="h-3.5 w-3.5" /> Regina (Admin)</Link>
-            <Link href="/login?as=SUPER_ADMIN" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 hover:bg-white/20"><KeyRound className="h-3.5 w-3.5" /> Derrick (Admin)</Link>
-          </>
-        )}
+        ) : null}
         {pending && <span className="text-slate-400">switching…</span>}
       </div>
     </div>

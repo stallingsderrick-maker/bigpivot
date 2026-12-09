@@ -64,9 +64,10 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 | Role | Login | Sees |
 |---|---|---|
 | `SUPER_ADMIN` (Derrick) | `/login` → signed `bp_session` | `/admin` (same "Admin Dashboard") **plus** the private Architect drawer (bottom-right, `Ctrl+Shift+D`) |
-| `OPS_DIRECTOR` (Regina, shown as "Admin") | `/login` | `/admin`: Compliance Queue, Verified Roster, Bid Digest, Workshop — plus any module Derrick has rolled out |
+| `OPS_DIRECTOR` (Regina, shown as "Admin") | `/login` — **disabled until Derrick flips "Regina's admin access"** (`src/lib/access.ts`) | `/admin`: Compliance Queue, Verified Roster, Bid Digest, Workshop — plus any module Derrick has rolled out |
 | `CONTRACTOR`, `BUYER_MUNICIPAL`, `PUBLIC` | Demo role bar (`bp_role`) | `/contractor`, `/buyer`, public pages |
 
+- Admin sign-in is unlisted: no links on the public site or demo bar; `/admin` returns 404 when not signed in; `/login` is noindex.
 - Never show Regina lock icons, "restricted" labels or hints. Derrick-only UI must not be rendered in her DOM.
 - Back-pocket modules live in `src/lib/rollouts.ts` (`MODULES`). Access = `canUseModule(role, key)`: Derrick always, Regina only when `FeatureRollout.enabled`. Guard server actions with `requireModule(key)` and data with `/api/admin/data?module=key`.
 - Module UIs are in `src/components/modules/` and render both in the Architect drawer and as tabs on `/admin` once rolled out.

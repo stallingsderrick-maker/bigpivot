@@ -4,7 +4,9 @@ import { useActionState, useState } from "react";
 import { KeyRound, ShieldCheck, ClipboardCheck } from "lucide-react";
 import { login } from "@/app/actions";
 
-export function LoginForm({ initial, demoHint }: { initial: "SUPER_ADMIN" | "OPS_DIRECTOR"; demoHint: boolean }) {
+type Account = { k: "SUPER_ADMIN" | "OPS_DIRECTOR"; n: string; t: string };
+
+export function LoginForm({ initial, demoHint, accounts }: { initial: "SUPER_ADMIN" | "OPS_DIRECTOR"; demoHint: boolean; accounts: Account[] }) {
   const [role, setRole] = useState(initial);
   const [state, action, pending] = useActionState(login, null);
   return (
@@ -13,18 +15,16 @@ export function LoginForm({ initial, demoHint }: { initial: "SUPER_ADMIN" | "OPS
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-navy"><KeyRound className="h-6 w-6 text-gold" /> Team sign-in</h1>
         <p className="mt-1 text-sm text-slate-600">For Big Pivot staff only.</p>
         <form action={action} className="mt-6 space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { k: "SUPER_ADMIN" as const, n: "Derrick", t: "Admin", i: ShieldCheck },
-              { k: "OPS_DIRECTOR" as const, n: "Regina", t: "Admin", i: ClipboardCheck },
-            ].map((o) => (
+          {accounts.length > 1 && <div className="grid grid-cols-2 gap-2">
+            {accounts.map((o) => (
+
               <button type="button" key={o.k} onClick={() => setRole(o.k)} className={`rounded-xl border-2 p-3 text-left ${role === o.k ? "border-brand bg-blue-50" : "border-slate-200"}`}>
-                <o.i className="h-5 w-5 text-brand" />
+                {o.k === "SUPER_ADMIN" ? <ShieldCheck className="h-5 w-5 text-brand" /> : <ClipboardCheck className="h-5 w-5 text-brand" />}
                 <div className="mt-1 font-bold text-slate-900">{o.n}</div>
                 <div className="text-xs text-slate-500">{o.t}</div>
               </button>
             ))}
-          </div>
+          </div>}
           <input type="hidden" name="role" value={role} />
           <div>
             <label className="label" htmlFor="password">Password</label>
@@ -35,7 +35,7 @@ export function LoginForm({ initial, demoHint }: { initial: "SUPER_ADMIN" | "OPS
         </form>
         {demoHint && (
           <p className="mt-5 rounded-lg bg-amber-50 p-3 text-xs text-slate-700">
-            Demo passwords are active: <span className="font-mono font-semibold">derrick-demo</span> / <span className="font-mono font-semibold">regina-demo</span>. Set <span className="font-mono">SUPER_ADMIN_PASSWORD</span>, <span className="font-mono">OPS_DIRECTOR_PASSWORD</span> and <span className="font-mono">SESSION_SECRET</span> before sharing this site.
+            Demo password is active. Set <span className="font-mono">SUPER_ADMIN_PASSWORD</span>, <span className="font-mono">OPS_DIRECTOR_PASSWORD</span> and <span className="font-mono">SESSION_SECRET</span> before sharing this site.
           </p>
         )}
       </div>

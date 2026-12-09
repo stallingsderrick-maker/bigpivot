@@ -7,14 +7,14 @@ import { parseJson } from "@/lib/public";
 import { tierFor } from "@/lib/trust";
 import { getRollouts, MODULES, MODULE_KEYS } from "@/lib/rollouts";
 import { runAutomations } from "@/lib/automations";
-import { AccessDenied } from "@/components/AccessDenied";
+import { notFound } from "next/navigation";
 import { AdminDashboard } from "./AdminDashboard";
 
 export const metadata = { title: "Admin Dashboard · Big Pivot" };
 
 export default async function AdminPage() {
   const role = await getRole();
-  if (!isAdmin(role)) return <AccessDenied href="/login" />;
+  if (!isAdmin(role)) notFound();
   await runAutomations();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";

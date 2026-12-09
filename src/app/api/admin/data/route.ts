@@ -7,6 +7,7 @@ import { revenueSnapshot, DEFAULT_ASSUMPTIONS } from "@/lib/revenue";
 import { grantScorecard, METRIC_LABELS } from "@/lib/grants";
 import { PULSES, previewPulse } from "@/lib/pulses";
 import { getSettings, SETTING_DEFS } from "@/lib/settings";
+import { reginaEnabled } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   if (key === "rollouts") {
     if (role !== "SUPER_ADMIN") return new Response("Not found", { status: 404 });
     const r = await getRollouts();
-    return Response.json({ modules: MODULE_KEYS.map((k) => ({ key: k, ...MODULES[k], enabled: r[k] })) });
+    return Response.json({ reginaAccess: await reginaEnabled(), modules: MODULE_KEYS.map((k) => ({ key: k, ...MODULES[k], enabled: r[k] })) });
   }
   if (!isModuleKey(key) || !(await canUseModule(role, key))) return new Response("Not found", { status: 404 });
 

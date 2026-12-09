@@ -6,7 +6,7 @@ import { DemoRoleBar } from "@/components/DemoRoleBar";
 import { DemoBanner } from "@/components/DemoBanner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Suspense } from "react";
-import { ArchitectDrawer } from "@/components/architect/ArchitectDrawer";
+import { ArchitectLoader } from "@/components/architect/ArchitectLoader";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { radarItems } from "@/lib/radar";
@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" className={theme === "dark" ? "dark" : ""}>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
         <DemoBanner />
-        <DemoRoleBar role={role} />
+        <DemoRoleBar role={role} signedInAs={role === "SUPER_ADMIN" ? "Derrick (Admin)" : role === "OPS_DIRECTOR" ? "Regina (Admin)" : undefined} />
         <SiteHeader role={role} theme={theme} />
         <main>{children}</main>
         <footer className="mt-20 border-t border-slate-200 bg-card">
@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>
           </div>
         </footer>
-        {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectDrawer badge={badge} /></Suspense>}
+        {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectLoader badge={badge} /></Suspense>}
       </body>
     </html>
   );

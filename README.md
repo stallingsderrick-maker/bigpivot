@@ -37,13 +37,10 @@ npm run dev
 
 Open http://localhost:3000. The database is created and seeded automatically on first run.
 
-## Team logins
+## Team logins (private)
 
-Use **Regina (Admin)** or **Derrick (Admin)** in the dark demo bar. Both land on the same **Admin Dashboard** at `/admin`.
-Demo passwords: `regina-demo` / `derrick-demo` — **change them before sharing** (see Going live).
-
-- **Regina** sees the Compliance Queue (W-9, ACORD GL, LARA), Verified Roster, Bid Digest and Workshop (with an event check-in QR code).
-- **Derrick** sees the same dashboard plus his private **Architect** drawer: the small dark gavel button bottom-right, or `Ctrl+Shift+D`. Inside: Co-Pilot, Money & Risk Radar, Revenue & 51/49 Forecaster, Energy Pulses, Grant Impact Scorecard, Competitor Radar, Dispute/Reference desks, Escrow Monitor, Pricing, Audit log, Watchdog and **Feature Rollout Switches** to quietly publish any of these onto Regina's dashboard.
+Admin sign-in is not linked anywhere on the site. Bookmark **`/login`** on your site (e.g. `https://…/login`).
+Only Derrick can sign in for now; Regina's login is switched off until Derrick turns on **"Regina's admin access"** in the Architect drawer → Feature Rollout Switches. Set real passwords before sharing (see Going live).
 
 ## Going live (one-time settings)
 

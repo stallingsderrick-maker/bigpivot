@@ -11,6 +11,7 @@ import { PRICING, feeBreakdown, usd } from "@/lib/fees";
 import { getRole, requireRole, requireModule } from "@/lib/role";
 import { canUseModule, isModuleKey, moduleOwnerAudience } from "@/lib/rollouts";
 import { decideContractor, issueTrial } from "@/lib/ops";
+import { reginaEnabled, setReginaEnabled } from "@/lib/access";
 import { sendPulse, isPulseKind } from "@/lib/pulses";
 import { getFeeSettings, setSetting, validateSetting, SETTING_DEFS } from "@/lib/settings";
 import { SESSION_COOKIE, checkPassword, createSessionToken, PRIVILEGED, type PrivilegedRole } from "@/lib/session";
@@ -38,7 +39,8 @@ export async function login(_: unknown, form: FormData) {
   const role = String(form.get("role")) as PrivilegedRole;
   const password = String(form.get("password") ?? "");
   if (!(role in PRIVILEGED)) return { error: "Choose an account." };
-  if (!checkPassword(role, password)) {
+  // Same message whether Regina's access is off or the password is wrong — no hint either way
+  if (!checkPassword(role, password) || (role === "OPS_DIRECTOR" && !(await reginaEnabled()))) {
     await audit("anonymous", "auth.failed_login", "role", role);
     return { error: "Incorrect password." };
   }
@@ -469,6 +471,15 @@ export async function decideChangeRequest(id: string, approve: boolean): Promise
   const pr = await openChangePullRequest(cr.id, cr.title, cr.spec);
   await audit(who, "change.pr_opened", "ChangeRequest", id, { url: pr.url, simulated: pr.simulated, branch: pr.branch });
   return done(pr.simulated ? "PR_PREVIEW" : "PR_OPENED", pr.simulated ? `Simulated PR preview ready (branch ${pr.branch}). Add GITHUB_TOKEN to open it for real.` : `Opened ${pr.url} — Claude is implementing it on that branch.`, pr.url || undefined);
+}
+
+// Derrick's switch for Regina's admin login (off until he's ready to tell her)
+export async function setReginaAccess(enabled: boolean) {
+  await requireRole("SUPER_ADMIN");
+  await setReginaEnabled(enabled);
+  await audit("Derrick", enabled ? "access.regina_enabled" : "access.regina_disabled", "FeatureRollout", "reginaAccess");
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 // Derrick's Feature Rollout Switches
