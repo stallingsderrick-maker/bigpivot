@@ -2,6 +2,15 @@
 
 @AGENTS.md
 
+## Working with Derrick (standing rule — always follow)
+**Zero touch. Save Derrick's time above everything else.**
+- Do the whole job yourself: code, build, test, commit, push to `claude/bigpivot-mvp` (Render auto-deploys). Never ask him to edit files, run commands or test things you can test.
+- Only hand him steps that truly need his own account, payment, password or secret key — and then give the fewest clicks possible, as one numbered list with exact links and button names.
+- Make sensible decisions instead of asking; mention them in one line. Ask only when a choice is genuinely his (money, legal, who sees what).
+- Prefer one-link / one-click flows (deploy buttons, auto-updating environments, self-healing setup) over instructions.
+- Replies: short, plain English, lead with the result and the link. No long explanations unless he asks.
+- Never ask him to paste secrets into chat; secrets go straight into Render → Environment.
+
 ## App Name
 **Big Pivot / Sedart Trades Marketplace**
 
