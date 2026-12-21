@@ -10,6 +10,8 @@ import { ModuleView } from "@/components/modules/ModuleView";
 import type { ModuleKey } from "@/lib/rollouts";
 import type { Tier } from "@/lib/trust";
 import { usd } from "@/lib/fees";
+import { Blueprint, type BlueprintProps } from "./Blueprint";
+import { Map as MapIcon } from "lucide-react";
 
 type Check = { key: string; label: string; pass: boolean };
 type Packet = { id: string; legalName: string; dbaName: string | null; entityType: string; trade: string; zip: string; einMasked: string; lara: string; laraVerified: boolean; gl: number; glExpires: string; w9: boolean; bank: boolean; additionalInsured: string; badges: string[]; createdAt: string; refsVerified: number; refsTotal: number; subs: number; checks: Check[] };
@@ -20,7 +22,8 @@ type Att = { id: string; name: string; email: string; company: string; tier: str
 const SAMPLE_CSV = `NegotiationID,Title,Type,Trade,OpenDate,CloseDate,Department
 26HV0440,Chiller Overhaul — Eastern Market Shed 5,RFQ,HVAC,2026-12-08,2027-01-09,General Services Department`;
 
-export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg, checkinUrl, published }: {
+export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg, checkinUrl, published, blueprint }: {
+  blueprint: BlueprintProps;
   name: string; packets: Packet[]; roster: Roster[]; digest: Digest[]; workshop: Att[]; qrSvg: string; checkinUrl: string; published: { key: ModuleKey; label: string }[];
 }) {
   const base = [
@@ -28,6 +31,7 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
     { k: "roster", l: `Verified Roster (${roster.length})`, i: ShieldCheck },
     { k: "digest", l: "Bid Digest", i: Landmark },
     { k: "workshop", l: "Workshop", i: GraduationCap },
+    { k: "blueprint", l: "Blueprint", i: MapIcon },
   ];
   const tabs = [...base, ...published.map((p) => ({ k: p.key as string, l: p.label, i: FileCheck2 }))];
   const [tab, setTab] = useState("queue");
@@ -190,6 +194,8 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
           </div>
         </div>
       )}
+
+      {tab === "blueprint" && <div className="mt-6"><Blueprint {...blueprint} /></div>}
 
       {published.map((p) => tab === p.key && (
         <section key={p.key} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">

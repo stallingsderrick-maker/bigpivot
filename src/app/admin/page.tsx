@@ -9,6 +9,8 @@ import { getRollouts, MODULES, MODULE_KEYS } from "@/lib/rollouts";
 import { runAutomations } from "@/lib/automations";
 import { notFound } from "next/navigation";
 import { AdminDashboard } from "./AdminDashboard";
+import { getSettings } from "@/lib/settings";
+import { aiAvailable } from "@/lib/ai";
 
 export const metadata = { title: "Admin Dashboard · Big Pivot" };
 
@@ -28,6 +30,7 @@ export default async function AdminPage() {
     prisma.workshopRegistration.findMany({ orderBy: { createdAt: "desc" } }),
     getRollouts(),
   ]);
+  const [settings, buyers, jobs, escrows] = await Promise.all([getSettings(), prisma.user.count({ where: { role: { startsWith: "BUYER" } } }), prisma.jobPosting.count(), prisma.escrowTransaction.count()]);
   const qrSvg = await QRCode.toString(checkinUrl, { type: "svg", margin: 1, width: 220, color: { dark: "#1E3A8A", light: "#FFFFFF" } });
   // Modules Derrick has published to the shared dashboard (Regina sees nothing else).
   const published = MODULE_KEYS.filter((k) => rollouts[k]).map((k) => ({ key: k, label: MODULES[k].label }));
@@ -50,6 +53,12 @@ export default async function AdminPage() {
       qrSvg={qrSvg}
       checkinUrl={checkinUrl}
       published={published}
+      blueprint={{
+        fees: { standardFeePct: settings.standardFeePct, largeFeePct: settings.largeFeePct, threshold: settings.threshold, inspectionDays: settings.inspectionDays },
+        subscription: settings.subscriptionMonthly,
+        counts: { verified: roster.length, pending: pending.length, buyers, jobs, escrows },
+        integrations: { ai: aiAvailable(), github: !!process.env.GITHUB_TOKEN },
+      }}
     />
   );
 }
