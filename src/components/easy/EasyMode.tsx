@@ -19,7 +19,7 @@ export function EasyToggle() {
   const { on, set } = useEasyMode();
   return (
     <button onClick={() => set(!on)} title="Easy Mode shows friendly tips that explain each page" aria-pressed={on}
-      className={`hidden items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold sm:flex ${on ? "border-gold bg-amber-50 text-gold" : "border-slate-300 text-slate-500"}`}>
+      className={`hidden items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold sm:flex ${on ? "border-gold bg-amber-50 text-gold" : "border-slate-300 text-slate-500"}`}>
       <Lightbulb className="h-3.5 w-3.5" /> Easy Mode {on ? "on" : "off"}
     </button>
   );

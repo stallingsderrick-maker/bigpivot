@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "./SignOutButton";
 import { Bell, ShieldCheck } from "lucide-react";
 import type { DemoRole } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
@@ -41,17 +42,17 @@ const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   SUPER_ADMIN: ADMIN_NAV,
 };
 
-export async function SiteHeader({ role, theme }: { role: DemoRole; theme: "light" | "dark" }) {
+export async function SiteHeader({ role, theme, showSignOut }: { role: DemoRole; theme: "light" | "dark"; showSignOut?: boolean }) {
   const scope = await notificationScope(role);
   const unread = scope ? await prisma.notification.count({ where: { ...scope, readAt: null, channel: "IN_APP" } }) : 0;
   const cta =
     role === "BUYER_MUNICIPAL" ? { href: "/buyer/jobs/new", label: "Post a Scope" }
-    : role === "PUBLIC" ? { href: "/contractor/onboarding", label: "Get Verified" }
+    : role === "PUBLIC" ? { href: "/join", label: "Get Verified" }
     : null;
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy text-white">
             <ShieldCheck className="h-5 w-5 text-gold-bright" />
           </span>
@@ -60,9 +61,9 @@ export async function SiteHeader({ role, theme }: { role: DemoRole; theme: "ligh
             <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">Sedart Trades Marketplace</span>
           </span>
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-1 xl:flex">
           {NAV[role].map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-card hover:text-navy">{n.label}</Link>
+            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-card hover:text-navy">{n.label}</Link>
           ))}
         </nav>
         <div className="flex items-center gap-1">
@@ -75,9 +76,10 @@ export async function SiteHeader({ role, theme }: { role: DemoRole; theme: "ligh
             </Link>
           )}
           {cta && <Link href={cta.href} className="btn-primary ml-2 hidden sm:inline-flex">{cta.label}</Link>}
+          {showSignOut && (role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <SignOutButton />}
         </div>
       </div>
-      <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-2 py-1 lg:hidden">
+      <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-2 py-1 xl:hidden">
         {NAV[role].map((n) => (
           <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-slate-700">{n.label}</Link>
         ))}

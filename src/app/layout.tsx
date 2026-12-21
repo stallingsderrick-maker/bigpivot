@@ -8,7 +8,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Suspense } from "react";
 import { ArchitectLoader } from "@/components/architect/ArchitectLoader";
 import { CommentsButton } from "@/components/comments/CommentsButton";
-import { LookSwitcher } from "@/components/LookSwitcher";
 import { VisitorFeedback } from "@/components/feedback/VisitorFeedback";
 import { getSiteFeatures } from "@/lib/sitefeatures";
 import { EasyModeProvider, EasyPrompt } from "@/components/easy/EasyMode";
@@ -50,9 +49,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <head><style>{schemeCss}</style></head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
         <EasyModeProvider initial={easyCookie === "on"}>
-        <DemoBanner />
-        <DemoRoleBar role={role} signedInAs={role === "SUPER_ADMIN" ? "Derrick (Admin)" : role === "OPS_DIRECTOR" ? "Regina (Admin)" : undefined} />
-        <SiteHeader role={role} theme={theme} />
+        {features.demoBanner && <DemoBanner />}
+        {features.viewBar && <DemoRoleBar role={role} signedInAs={role === "SUPER_ADMIN" ? "Derrick (Admin)" : role === "OPS_DIRECTOR" ? "Regina (Admin)" : undefined} />}
+        <SiteHeader role={role} theme={theme} showSignOut={!features.viewBar} />
         <EasyPrompt undecided={!easyCookie} />
         <main>{children}</main>
         {(features.feedback || role === "SUPER_ADMIN") && <VisitorFeedback preview={!features.feedback} />}
@@ -62,7 +61,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>
           </div>
         </footer>
-        {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <LookSwitcher scheme={scheme} format={format} siteScheme={siteScheme} siteFormat={siteFormat} canSetDefault={role === "SUPER_ADMIN"} />}
         {(role === "SUPER_ADMIN" || role === "OPS_DIRECTOR") && <CommentsButton canMakeRequests={role === "SUPER_ADMIN"} />}
         {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectLoader badge={badge} /></Suspense>}
         </EasyModeProvider>

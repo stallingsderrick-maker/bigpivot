@@ -4,6 +4,8 @@ import { prisma } from "./prisma";
 export const SITE_FEATURES = {
   feedback: { label: "Visitor feedback box", blurb: "\"Was this page helpful?\" on public pages. Answers show in Architect → Visitor Feedback.", default: true },
   blight: { label: "Fix My Blight Ticket page", blurb: "Public page that turns a blight violation into a matched repair scope with photo proof.", default: false },
+  demoBanner: { label: "Orange \"DEMO\" banner", blurb: "The sample-data warning strip across the top of every page.", default: false },
+  viewBar: { label: "\"View as\" demo bar", blurb: "The dark strip that lets anyone switch between Visitor / Contractor / Buyer views.", default: false },
 } as const;
 export type SiteFeature = keyof typeof SITE_FEATURES;
 export const isSiteFeature = (k: string): k is SiteFeature => k in SITE_FEATURES;

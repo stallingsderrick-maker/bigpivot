@@ -98,13 +98,14 @@ export type OnboardingInput = {
   additionalInsured: string; net45Capacity: boolean; usesSubcontractors: boolean; hasPerformanceBond: boolean;
   davisBaconReady: boolean; hudCapitalFundReady: boolean; badges: string[]; zipCode: string; bio: string;
   promoCode: string; referredByToken?: string;
+  quickStart?: boolean; // simple /join sign-up: references can be added later
   subs: { subCompanyName: string; trade: string; glPolicyNumber: string; expiresAt: string }[];
   references: { contactName: string; companyName: string; email: string; phone: string; projectSummary: string }[];
 };
 
 export async function submitOnboarding(input: OnboardingInput) {
   const refs = input.references.filter((r) => r.contactName && r.email);
-  if (refs.length < 3) return { ok: false as const, error: "At least 3 commercial/GC references are required." };
+  if (refs.length < 3 && !input.quickStart) return { ok: false as const, error: "At least 3 commercial/GC references are required." };
   if (!input.legalName) return { ok: false as const, error: "Legal name is required." };
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const bankNameMatch = !!input.bankAccountName && (norm(input.bankAccountName) === norm(input.legalName) || (!!input.dbaName && norm(input.bankAccountName) === norm(input.dbaName)));

@@ -11,7 +11,12 @@ import type { ModuleKey } from "@/lib/rollouts";
 import type { Tier } from "@/lib/trust";
 import { usd } from "@/lib/fees";
 import { Blueprint, type BlueprintProps } from "./Blueprint";
-import { Map as MapIcon } from "lucide-react";
+import { Map as MapIcon, Settings as SettingsIcon } from "lucide-react";
+import dynamic from "next/dynamic";
+import type { SettingsProps } from "./AdminSettings";
+
+// Loaded only when Derrick opens Settings (kept out of everyone else's page code).
+const AdminSettings = dynamic(() => import("./AdminSettings").then((m) => m.AdminSettings), { ssr: false });
 
 type Check = { key: string; label: string; pass: boolean };
 type Packet = { id: string; legalName: string; dbaName: string | null; entityType: string; trade: string; zip: string; einMasked: string; lara: string; laraVerified: boolean; gl: number; glExpires: string; w9: boolean; bank: boolean; additionalInsured: string; badges: string[]; createdAt: string; refsVerified: number; refsTotal: number; subs: number; checks: Check[] };
@@ -22,8 +27,10 @@ type Att = { id: string; name: string; email: string; company: string; tier: str
 const SAMPLE_CSV = `NegotiationID,Title,Type,Trade,OpenDate,CloseDate,Department
 26HV0440,Chiller Overhaul — Eastern Market Shed 5,RFQ,HVAC,2026-12-08,2027-01-09,General Services Department`;
 
-export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg, checkinUrl, published, blueprint }: {
+export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg, checkinUrl, published, blueprint, settings, initialTab }: {
   blueprint: BlueprintProps;
+  settings: SettingsProps | null;
+  initialTab?: string;
   name: string; packets: Packet[]; roster: Roster[]; digest: Digest[]; workshop: Att[]; qrSvg: string; checkinUrl: string; published: { key: ModuleKey; label: string }[];
 }) {
   const base = [
@@ -32,9 +39,10 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
     { k: "digest", l: "Bid Digest", i: Landmark },
     { k: "workshop", l: "Workshop", i: GraduationCap },
     { k: "blueprint", l: "Blueprint", i: MapIcon },
+    ...(settings ? [{ k: "settings", l: "Settings", i: SettingsIcon }] : []),
   ];
   const tabs = [...base, ...published.map((p) => ({ k: p.key as string, l: p.label, i: FileCheck2 }))];
-  const [tab, setTab] = useState("queue");
+  const [tab, setTab] = useState(initialTab && tabs.some((t) => t.k === initialTab) ? initialTab : "queue");
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState("");
   const [csv, setCsv] = useState(SAMPLE_CSV);
@@ -46,6 +54,10 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
     <div className="mx-auto max-w-7xl px-4 py-10" data-active-tab={tabs.find((t) => t.k === tab)?.l}>
       <h1 className="section-title">Admin Dashboard</h1>
       <p className="text-slate-600">Welcome back, {name}.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button onClick={() => { setTab("blueprint"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }} className="btn-primary"><MapIcon className="h-4 w-4" /> Blueprint — how it all works</button>
+        {settings && <button onClick={() => { setTab("settings"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }} className="btn-secondary"><SettingsIcon className="h-4 w-4" /> Settings, looks & contractor sign-up link</button>}
+      </div>
 
       <Explainer title="Your admin work in one place">Start with the <b>Compliance Queue</b>: green checks mean a document passed; a contractor can only be approved when every check is green. <b>Verified Roster</b> shows who&apos;s live, <b>Bid Digest</b> holds City/DHC bids, and <b>Workshop</b> has attendees and the check-in QR code.</Explainer>
       <div className="mt-6 grid gap-3 sm:grid-cols-4">
@@ -62,7 +74,7 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
         ))}
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-1 border-b border-slate-200">
+      <div id="admin-tabs" className="mt-8 flex scroll-mt-24 flex-wrap gap-1 border-b border-slate-200">
         {tabs.map((t) => (
           <button key={t.k} onClick={() => setTab(t.k)} className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${tab === t.k ? "border-brand text-navy" : "border-transparent text-slate-500 hover:text-navy"}`}>
             <t.i className="h-4 w-4" /> {t.l}
@@ -196,6 +208,7 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
       )}
 
       {tab === "blueprint" && <div className="mt-6"><Blueprint {...blueprint} /></div>}
+      {tab === "settings" && settings && <div className="mt-6"><AdminSettings {...settings} /></div>}
 
       {published.map((p) => tab === p.key && (
         <section key={p.key} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">

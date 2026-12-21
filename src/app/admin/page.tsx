@@ -11,10 +11,16 @@ import { notFound } from "next/navigation";
 import { AdminDashboard } from "./AdminDashboard";
 import { getSettings } from "@/lib/settings";
 import { aiAvailable } from "@/lib/ai";
+import { PRICING } from "@/lib/fees";
+import { cookies } from "next/headers";
+import { getStatus } from "@/lib/status";
+import { isFormat, isScheme } from "@/lib/looks";
+import { getSiteFeatures, SITE_FEATURES, SITE_FEATURE_KEYS } from "@/lib/sitefeatures";
 
 export const metadata = { title: "Admin Dashboard · Big Pivot" };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const role = await getRole();
   if (!isAdmin(role)) notFound();
   await runAutomations();
@@ -53,6 +59,8 @@ export default async function AdminPage() {
       qrSvg={qrSvg}
       checkinUrl={checkinUrl}
       published={published}
+      initialTab={tab}
+      settings={role === "SUPER_ADMIN" ? await settingsFor(`${proto}://${host}`) : null}
       blueprint={{
         fees: { standardFeePct: settings.standardFeePct, largeFeePct: settings.largeFeePct, threshold: settings.threshold, inspectionDays: settings.inspectionDays },
         subscription: settings.subscriptionMonthly,
@@ -61,4 +69,20 @@ export default async function AdminPage() {
       }}
     />
   );
+}
+
+// Derrick-only Settings tab data (never built for Regina).
+async function settingsFor(origin: string) {
+  const jar = await cookies();
+  const look = (await getStatus<{ scheme: string; format: string }>("site.look").catch(() => null))?.value;
+  const siteScheme = isScheme(look?.scheme) ? look.scheme : "civic";
+  const siteFormat = isFormat(look?.format) ? look.format : "comfortable";
+  const cs = jar.get("bp_scheme")?.value, cf = jar.get("bp_format")?.value;
+  const sf = await getSiteFeatures();
+  const inviteUrl = `${origin}/join?promo=${PRICING.promoCode}`;
+  return {
+    scheme: isScheme(cs) ? cs : siteScheme, format: isFormat(cf) ? cf : siteFormat, siteScheme, siteFormat,
+    features: SITE_FEATURE_KEYS.map((k) => ({ key: k, label: SITE_FEATURES[k].label, blurb: SITE_FEATURES[k].blurb, enabled: sf[k] })),
+    inviteUrl, inviteQr: await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 200 }),
+  };
 }
