@@ -1,0 +1,17 @@
+# Backup trigger: tells Render to deploy on every push, in case Render's own auto-deploy stalls.
+# Needs the repo secret RENDER_DEPLOY_HOOK (Render → bigpivot-demo → Settings → Deploy Hook). Skips quietly without it.
+name: Deploy to Render
+on:
+  push:
+    branches: [claude/bigpivot-mvp]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEPLOY_HOOK not set — skipping"; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Render deploy triggered"
