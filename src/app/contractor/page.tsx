@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getSiteFeatures } from "@/lib/sitefeatures";
+import { GOV_ROLE } from "@/lib/samples";
 import { CalendarClock, Gift, Vault } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
@@ -21,18 +23,20 @@ const DEFS = [
   { key: "membership", label: "Membership" },
 ];
 
-export default async function ContractorDashboard() {
+export default async function ContractorDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  const { welcome } = await searchParams;
   if ((await getRole()) !== "CONTRACTOR") return <AccessDenied who="Verified contractors" href="/" />;
   const c = await getDemoContractor();
   if (!c) return null;
+  const gov = (await getSiteFeatures()).govBids;
   const [refs, bids, escrows, notes, cois, digest, jobs, pref, s] = await Promise.all([
     prisma.contractorReference.findMany({ where: { contractorId: c.id } }),
     prisma.bidSubmission.findMany({ where: { contractorId: c.id }, include: { job: true, team: true }, orderBy: { createdAt: "desc" } }),
     prisma.escrowTransaction.findMany({ where: { contractorId: c.id }, include: { job: true }, orderBy: { createdAt: "desc" } }),
     prisma.notification.findMany({ where: { audience: "CONTRACTOR", contractorId: c.id, channel: "IN_APP" }, orderBy: { createdAt: "desc" }, take: 6 }),
     prisma.subcontractorCOI.findMany({ where: { contractorId: c.id } }),
-    prisma.municipalBidDigest.findMany({ where: { tradeCategory: c.primaryTrade, closeDate: { gte: new Date() } }, orderBy: { closeDate: "asc" } }),
-    prisma.jobPosting.findMany({ where: { tradeCategory: c.primaryTrade, status: "OPEN" } }),
+    gov ? prisma.municipalBidDigest.findMany({ where: { tradeCategory: c.primaryTrade, closeDate: { gte: new Date() } }, orderBy: { closeDate: "asc" } }) : Promise.resolve([]),
+    prisma.jobPosting.findMany({ where: { tradeCategory: c.primaryTrade, status: "OPEN", ...(gov ? {} : { buyer: { role: { not: GOV_ROLE } } }) } }),
     prisma.userPreference.findUnique({ where: { key: "CONTRACTOR:dashboard" } }),
     getFeeSettings(),
   ]);
@@ -139,5 +143,14 @@ export default async function ContractorDashboard() {
     ),
   };
 
-  return <Dashboard kind="CONTRACTOR" title={`Welcome back, ${c.ownerFirstName || c.legalName}`} subtitle={`${c.dbaName ?? c.legalName} · ${c.primaryTrade}`} defs={DEFS} widgets={widgets} enabled={enabled} />;
+  return (
+    <>
+      <div className="mx-auto mt-4 max-w-7xl px-4">
+        <div className={`rounded-xl border p-4 text-sm ${welcome ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-slate-800"}`}>
+          {welcome ? <><b>Welcome aboard! 🎉</b> Your application is in review. Below is a <b>sample dashboard</b> filled with example data so you can see how it works — your real jobs, payments and Trust Score show up here once you&apos;re approved.</> : <><b>Sample dashboard</b> — example data showing how Big Pivot works for a verified contractor.</>}
+        </div>
+      </div>
+      <Dashboard kind="CONTRACTOR" title={`Welcome back, ${c.ownerFirstName || c.legalName}`} subtitle={`${c.dbaName ?? c.legalName} · ${c.primaryTrade}`} defs={DEFS} widgets={widgets} enabled={enabled} />
+    </>
+  );
 }

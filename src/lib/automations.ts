@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { ensurePrivateSamples } from "./samples";
 import { notify } from "./notify";
 import { audit } from "./audit";
 import { gateChecks } from "./gate";
@@ -15,6 +16,7 @@ export type AutomationReport = { ranAt: string; actions: string[] };
 // The zero-touch engine. Runs every few minutes from src/instrumentation.ts while the server
 // is up, and on demand from /api/cron (for an external scheduler) and admin pages.
 export async function runAutomations({ force = false } = {}): Promise<AutomationReport> {
+  await ensurePrivateSamples();
   const last = await getStatus<AutomationReport>("automations.lastRun");
   if (!force && last && Date.now() - last.updatedAt.getTime() < 60_000) return last.value;
 

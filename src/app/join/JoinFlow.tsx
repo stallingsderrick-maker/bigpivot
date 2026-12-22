@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, PartyPopper, ShieldCheck, Sparkles } from "lucide-react";
-import { submitOnboarding, type OnboardingInput } from "@/app/actions";
+import { setRole, submitOnboarding, type OnboardingInput } from "@/app/actions";
+import { useRouter } from "next/navigation";
+import { JoinHelp } from "./JoinHelp";
 import { BADGES, TRADES } from "@/lib/constants";
 import { Explainer } from "@/components/easy/EasyMode";
 
@@ -15,6 +17,7 @@ const inAYear = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slic
 // A one-question-at-a-time contractor sign-up. No menus, big buttons, a progress bar that fills up.
 export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string; trialDays: number; referredByToken?: string }) {
   const [step, setStep] = useState(0);
+  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ gatePass: boolean; promoApplied: boolean } | null>(null);
@@ -177,7 +180,8 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
                 <div className="font-bold text-navy">What happens next</div>
                 <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-700"><li>We check your license and insurance.</li><li>Your references get a quick link to vouch for you.</li><li>Once approved, you&apos;ll get alerts when matching jobs post.</li></ol>
               </div>
-              <Link href="/bids" className="btn-primary">See open bids while you wait <ArrowRight className="h-4 w-4" /></Link>
+              <button disabled={pending} onClick={() => start(async () => { await setRole("CONTRACTOR"); router.push("/contractor?welcome=1"); })} className="btn-primary px-6 py-3 text-base">{pending ? "Opening…" : "Go to my dashboard"} <ArrowRight className="h-4 w-4" /></button>
+              <div><Link href="/bids" className="text-sm font-semibold text-brand hover:underline">Or browse open jobs</Link></div>
             </div>
           ) : (
             <div key={step} className="animate-[fadein_.3s_ease-out]">
@@ -190,6 +194,7 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
           )}
         </div>
 
+        {!done && <JoinHelp step={step} />}
         {!done && (
           <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 py-3 backdrop-blur">
             <button onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || pending} className="btn-secondary disabled:invisible"><ArrowLeft className="h-4 w-4" /> Back</button>

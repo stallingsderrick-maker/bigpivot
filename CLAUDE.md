@@ -42,6 +42,8 @@ Site Features (public on/off switches, Derrick only, Architect → "Switches" ta
 
 `/join` is the shareable contractor sign-up: one question per screen, no site nav (full-screen overlay), bid-ready meter, references optional (`quickStart` on `submitOnboarding`). The header “Get Verified” button points here; the detailed `/contractor/onboarding` wizard still exists.
 
+Private-owner focus: most work comes from private owners (landlords, homeowners, small businesses). `src/lib/samples.ts` `ensurePrivateSamples()` adds private-owner sample jobs once per database (runs from `runAutomations`, so the live server gets them too). Site feature `govBids` (off by default) hides City/DHC solicitations and `BUYER_MUNICIPAL` jobs from `/bids`, contractor dashboards and the home page; the admin Bid Digest tab is unaffected. `/join` has a "Need help?" panel (`src/app/join/JoinHelp.tsx`, per-step tips aligned with the steps) and finishes by opening the sample contractor dashboard (`/contractor?welcome=1`).
+
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 
 ## "No Jack Legs" Hard Quality Gate

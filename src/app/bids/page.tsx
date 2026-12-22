@@ -5,6 +5,8 @@ import { BidBoard } from "./BidBoard";
 import { getFeeSettings } from "@/lib/settings";
 import { getDemoContractor } from "@/lib/identity";
 import { tierFor } from "@/lib/trust";
+import { getSiteFeatures } from "@/lib/sitefeatures";
+import { GOV_ROLE } from "@/lib/samples";
 
 export default async function BidsPage() {
   const role = await getRole();
@@ -15,10 +17,11 @@ export default async function BidsPage() {
   ]);
   const myRefs = me ? await prisma.contractorReference.count({ where: { contractorId: me.id, verified: true } }) : 0;
   const myTier = me ? tierFor({ ...me, verifiedReferences: myRefs }).tier : undefined;
+  const { govBids } = await getSiteFeatures();
   const [digest, jobs] = await Promise.all([
-    prisma.municipalBidDigest.findMany({ orderBy: { closeDate: "asc" } }),
+    govBids ? prisma.municipalBidDigest.findMany({ orderBy: { closeDate: "asc" } }) : Promise.resolve([]),
     prisma.jobPosting.findMany({
-      where: { status: "OPEN" },
+      where: { status: "OPEN", ...(govBids ? {} : { buyer: { role: { not: GOV_ROLE } } }) },
       orderBy: { createdAt: "desc" },
       include: { buyer: { select: { orgName: true } }, _count: { select: { bids: true } } },
     }),

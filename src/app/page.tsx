@@ -21,10 +21,11 @@ const GATE = [
 const SEASON_ICONS = [Snowflake, Flower2, Sun, Leaf];
 
 export default async function Home() {
+  const { govBids } = await getSiteFeatures();
   const [verified, digestCount, openJobs] = await Promise.all([
     prisma.contractorProfile.count({ where: { verificationStatus: "VERIFIED" } }),
-    prisma.municipalBidDigest.count({ where: { closeDate: { gte: new Date() } } }),
-    prisma.jobPosting.count({ where: { status: "OPEN" } }),
+    govBids ? prisma.municipalBidDigest.count({ where: { closeDate: { gte: new Date() } } }) : Promise.resolve(0),
+    prisma.jobPosting.count({ where: { status: "OPEN", ...(govBids ? {} : { buyer: { role: { not: "BUYER_MUNICIPAL" } } }) } }),
   ]);
   const si = currentSeasonIndex();
   const fees = await getFeeSettings();
@@ -46,14 +47,14 @@ export default async function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/contractors" className="btn-primary px-6 py-3 text-base">Find Verified Contractors <ArrowRight className="h-4 w-4" /></Link>
-              <Link href="/contractor/onboarding" className="btn-secondary px-6 py-3 text-base">I&apos;m a Contractor — Get Verified</Link>
+              <Link href="/join" className="btn-secondary px-6 py-3 text-base">I&apos;m a Contractor — Get Verified</Link>
               <Link href="/overview" className="self-center text-sm font-semibold text-brand underline-offset-4 hover:underline">See it all on one screen →</Link>
             </div>
             <div className="mt-10 grid max-w-lg grid-cols-3 gap-4">
               {[
                 { n: verified, l: "Verified contractors" },
-                { n: digestCount, l: "Open city/DHC bids" },
-                { n: openJobs, l: "Open buyer scopes" },
+                govBids ? { n: digestCount, l: "Open city/DHC bids" } : { n: `${fees.inspectionDays} days`, l: "Inspection before payout" },
+                { n: openJobs, l: govBids ? "Open buyer scopes" : "Open jobs from owners" },
               ].map((s) => (
                 <div key={s.l}>
                   <div className="text-3xl font-extrabold text-navy">{s.n}</div>
