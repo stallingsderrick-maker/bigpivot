@@ -21,6 +21,10 @@ model User {
 }
 
 model ContractorProfile {
+  stripeAccountId       String?
+  payoutsEnabled        Boolean  @default(false)
+  stripeCustomerId      String?
+  stripeSubscriptionId  String?
   id                        String                @id @default(cuid())
   userId                    String?               @unique
   user                      User?                 @relation(fields: [userId], references: [id])
@@ -179,6 +183,13 @@ model EscrowTransaction {
   creditApplied          Int        @default(0)
   buyerRating            Int?
   buyerReview            String?
+  // Stripe (empty in demo mode)
+  amountCharged          Int        @default(0)
+  stripeSessionId        String?
+  stripePaymentIntentId  String?
+  stripeChargeId         String?
+  payoutStatus           String     @default("") // "" | WAITING_FOR_ACCOUNT | TRANSFERRED | REFUNDED | FAILED
+  payoutNote             String     @default("")
   createdAt              DateTime   @default(now())
   proofs                 CompletionProof[]
   disputes               Dispute[]
@@ -241,6 +252,8 @@ model WorkshopRegistration {
 // Revenue events other than escrow fees and subscriptions
 model RevenueOrder {
   id           String   @id @default(cuid())
+  status       String   @default("PAID") // PAID | PENDING (Stripe checkout started)
+  stripeSessionId String?
   kind         String // CAPABILITY_STATEMENT | CONCIERGE_ORGANIZED | CONCIERGE_DISORGANIZED | FACTORING_REFERRAL | WORKSHOP
   amount       Int
   description  String   @default("")

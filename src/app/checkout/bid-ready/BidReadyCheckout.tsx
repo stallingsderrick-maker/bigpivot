@@ -5,9 +5,9 @@ import { CheckCircle2, ClipboardCheck, Lock } from "lucide-react";
 import { purchaseBidReady } from "@/app/actions";
 import { PRICING, usd } from "@/lib/fees";
 
-export function BidReadyCheckout({ contractorId, name, missing }: { contractorId: string; name: string; missing: string[] }) {
+export function BidReadyCheckout({ contractorId, name, missing, live, paid }: { contractorId: string; name: string; missing: string[]; live: boolean; paid?: boolean }) {
   const [kind, setKind] = useState<"ORGANIZED" | "DISORGANIZED">(missing.length > 2 ? "DISORGANIZED" : "ORGANIZED");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(!!paid);
   const [err, setErr] = useState("");
   const [busy, start] = useTransition();
   if (done) return (
@@ -33,8 +33,8 @@ export function BidReadyCheckout({ contractorId, name, missing }: { contractorId
         ))}
       </div>
       {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-      <button disabled={busy} onClick={() => start(async () => { const r = await purchaseBidReady(contractorId, kind); if (r.ok) setDone(true); else setErr(r.error ?? "Failed"); })} className="btn-primary mt-6 w-full py-3 text-base"><Lock className="h-4 w-4" /> Pay {usd(kind === "ORGANIZED" ? PRICING.conciergeOrganized : PRICING.conciergeDisorganized)} (demo checkout)</button>
-      <p className="mt-2 text-center text-xs text-slate-500">Demo payment — no card is charged.</p>
+      <button disabled={busy} onClick={() => start(async () => { const r = await purchaseBidReady(contractorId, kind); if (r.ok && "checkoutUrl" in r && r.checkoutUrl) window.location.href = r.checkoutUrl; else if (r.ok) setDone(true); else setErr(r.error ?? "Failed"); })} className="btn-primary mt-6 w-full py-3 text-base"><Lock className="h-4 w-4" /> Pay {usd(kind === "ORGANIZED" ? PRICING.conciergeOrganized : PRICING.conciergeDisorganized)}{live ? "" : " (demo checkout)"}</button>
+      <p className="mt-2 text-center text-xs text-slate-500">{live ? "Secure checkout by Stripe." : "Demo payment — no card is charged."}</p>
     </div>
   );
 }

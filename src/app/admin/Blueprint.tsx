@@ -8,7 +8,7 @@ export type BlueprintProps = {
   fees: { standardFeePct: number; largeFeePct: number; threshold: number; inspectionDays: number };
   subscription: number;
   counts: { verified: number; pending: number; buyers: number; jobs: number; escrows: number };
-  integrations: { ai: boolean; github: boolean };
+  integrations: { ai: boolean; github: boolean; stripe: "off" | "test" | "live" };
 };
 
 type Status = "LIVE" | "DEMO" | "MISSING";
@@ -49,9 +49,9 @@ function stages(p: BlueprintProps): Stage[] {
     {
       key: "pay", title: "4 · Pay", color: "bg-emerald-600",
       systems: [
-        { key: "escrow", t: "Protected payment (escrow)", icon: Wallet, what: `Buyer funds the job up front; money is held until the work is approved or ${f.inspectionDays} days pass with no issue.`, inputs: ["Buyer card / bank (ACH) payment"], outputs: ["Secured funds", "Contractor confidence", "Unlocked contact info"], status: "DEMO", statusNote: "Full flow works with fake money. Real money needs Stripe Connect hooked up.", partner: "Stripe Connect (holds funds through its partner banks)", score: 60, risk: "Works for property managers, businesses and homeowners. Government buyers will NOT prepay into escrow — they pay contractors directly on Net-30/45." },
+        { key: "escrow", t: "Protected payment (escrow)", icon: Wallet, what: `Buyer funds the job up front; money is held until the work is approved or ${f.inspectionDays} days pass with no issue.`, inputs: ["Buyer card / bank (ACH) payment"], outputs: ["Secured funds", "Contractor confidence", "Unlocked contact info"], status: p.integrations.stripe === "off" ? "DEMO" : "LIVE", statusNote: p.integrations.stripe === "off" ? "Full flow works with fake money. Turns real as soon as the Stripe key is added." : p.integrations.stripe === "test" ? "Stripe connected in TEST mode — use test card 4242 4242 4242 4242." : "Stripe LIVE — real payments are held and released.", partner: "Stripe Connect (holds funds through its partner banks)", score: 60, risk: "Works for property managers, businesses and homeowners. Government buyers will NOT prepay into escrow — they pay contractors directly on Net-30/45." },
         { key: "disputes", t: "Disputes", icon: Scale, what: "Buyer can flag an issue; payment freezes; both sides submit evidence; admin decides release, split or refund.", inputs: ["Photos", "Both sides' statements"], outputs: ["Decision", "Payment released / split / refunded"], status: "LIVE", statusNote: "Works end to end (with demo money).", score: 70, risk: "Needs clear written rules in the Terms of Service." },
-        { key: "payout", t: "Payout & fees", icon: HandCoins, what: `Contractor is paid minus the platform fee: ${f.standardFeePct}% under $${f.threshold.toLocaleString()}, ${f.largeFeePct}% at or above.`, inputs: ["Approved job"], outputs: ["Contractor payout", "Big Pivot revenue", "Showcase post for 4–5★ jobs"], status: "DEMO", statusNote: "Calculated correctly; actual transfers need Stripe Connect.", partner: "Stripe Connect + Big Pivot business bank account", score: 65, risk: "Card fees (~3%) eat into a 5% fee on large jobs — push ACH for big payments." },
+        { key: "payout", t: "Payout & fees", icon: HandCoins, what: `Contractor is paid minus the platform fee: ${f.standardFeePct}% under $${f.threshold.toLocaleString()}, ${f.largeFeePct}% at or above.`, inputs: ["Approved job"], outputs: ["Contractor payout", "Big Pivot revenue", "Showcase post for 4–5★ jobs"], status: p.integrations.stripe === "off" ? "DEMO" : "LIVE", statusNote: p.integrations.stripe === "off" ? "Calculated correctly; actual transfers start once Stripe is connected." : "Released payments are sent to each contractor's bank through Stripe Connect (they set up payouts once from their dashboard).", partner: "Stripe Connect + Big Pivot business bank account", score: 65, risk: "Card fees (~3%) eat into a 5% fee on large jobs — push ACH for big payments." },
       ],
     },
     {

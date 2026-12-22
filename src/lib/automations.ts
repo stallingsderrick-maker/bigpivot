@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { payoutEscrow } from "./payments";
 import { ensurePrivateSamples } from "./samples";
 import { notify } from "./notify";
 import { audit } from "./audit";
@@ -31,6 +32,7 @@ export async function runAutomations({ force = false } = {}): Promise<Automation
   for (const e of due) {
     if (e.disputes.length) continue;
     await prisma.escrowTransaction.update({ where: { id: e.id }, data: { status: "RELEASED", releasedAt: now, releaseReason: "AUTO_INSPECTION_WINDOW" } });
+    await payoutEscrow(e.id);
     await prisma.jobPosting.update({ where: { id: e.jobId }, data: { status: "COMPLETED" } });
     if (e.contractorId) await prisma.contractorProfile.update({ where: { id: e.contractorId }, data: { completedJobs: { increment: 1 } } });
     await notify({ audience: "CONTRACTOR", contractorId: e.contractorId ?? undefined, kind: "PAYOUT_RELEASED", title: "Payout released", body: `${usd(e.netPayoutAmount)} for "${e.job.title}" was released automatically after the inspection window closed with no issues.`, link: `/escrow/${e.id}`, channels: ["IN_APP", "EMAIL", "SMS"], dedupeKey: `release:${e.id}` });

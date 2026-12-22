@@ -49,7 +49,7 @@ export async function revenueSnapshot() {
     prisma.contractorProfile.findMany({ where: { subscriptionStatus: "ACTIVE" }, select: { subscriptionPrice: true } }),
     prisma.contractorProfile.count({ where: { subscriptionStatus: "TRIAL" } }),
     prisma.escrowTransaction.findMany({ select: { status: true, platformFeeAmount: true, totalAmount: true, releasedAt: true, createdAt: true } }),
-    prisma.revenueOrder.findMany(),
+    prisma.revenueOrder.findMany({ where: { status: "PAID" } }),
     prisma.workshopRegistration.findMany({ select: { pricePaid: true, createdAt: true } }),
   ]);
   const mrr = active.reduce((s, a) => s + a.subscriptionPrice, 0);

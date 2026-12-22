@@ -10,7 +10,7 @@ import type { DemoRole } from "@/lib/constants";
 
 type Props = {
   role: DemoRole;
-  escrow: { id: string; status: string; total: number; deposit: number; feePct: number; fee: number; net: number; inspectionEndsAt: string | null; releasedAt: string | null; releaseReason: string | null; createdAt: string };
+  escrow: { id: string; status: string; total: number; deposit: number; feePct: number; fee: number; net: number; inspectionEndsAt: string | null; releasedAt: string | null; releaseReason: string | null; createdAt: string; payoutNote?: string };
   job: { title: string; zip: string; buyer: string; buyerEmail: string };
   contractor: { name: string; owner: string; phone: string; email: string } | null;
   proof: { before: string; after: string; note: string; at: string } | null;
@@ -204,7 +204,7 @@ export function EscrowFlow({ role, escrow, job, contractor, proof, dispute, spli
                 <div className="flex justify-between text-xs"><span>Prime GC</span><span className="font-semibold">{usd(escrow.net - splits.reduce((a, b) => a + b.amount, 0))}</span></div>
               </div>
             )}
-            <div className="mt-3 rounded-lg bg-white p-2 text-xs text-slate-600">Status: <b>{escrow.status.replace("_", " ").toLowerCase()}</b>{escrow.releaseReason && ` · ${escrow.releaseReason.replace(/_/g, " ").toLowerCase()}`}</div>
+            <div className="mt-3 rounded-lg bg-white p-2 text-xs text-slate-600">Status: <b>{escrow.status.replace("_", " ").toLowerCase()}</b>{escrow.releaseReason && ` · ${escrow.releaseReason.replace(/_/g, " ").toLowerCase()}`}{escrow.payoutNote && <div className="mt-1">Payout: {escrow.payoutNote}</div>}</div>
           </div>
           <div className="card p-5 text-sm">
             <h3 className="flex items-center gap-2 font-bold text-navy"><Phone className="h-4 w-4" /> Contacts (unlocked by deposit)</h3>

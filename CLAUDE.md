@@ -76,6 +76,11 @@ Contractors submit 3–5 commercial/GC references. Each gets a tokenized verific
 - Concierge Bid-Ready intake — **$1,000** (organized) / **$1,500** (disorganized)
 - Big Pivot Workshop registration — **Power / Elite / VIP** tiers
 
+## Payments (Stripe)
+- Off until `STRIPE_SECRET_KEY` is set in Render → Environment (then test or live by key prefix); without it every payment runs the built-in demo. `src/lib/stripe.ts` (client, mode, self-registering webhook — secret saved in `SystemStatus` `stripe.webhook` unless `STRIPE_WEBHOOK_SECRET` is set), `src/lib/payments.ts` (all flows).
+- Escrow: accepting a quote creates the escrow as `AWAITING_PAYMENT` and sends the buyer to Stripe Checkout (separate charges & transfers, `transfer_group escrow_<id>`); `markEscrowFunded` runs on payment (webhook `/api/stripe/webhook` or return `/api/stripe/return`, whichever is first — idempotent). Contacts stay locked until paid. Release → `payoutEscrow` transfers each pro's share of what was collected to their Connect Express account (`source_transaction`); no account yet → `WAITING_FOR_ACCOUNT`, auto-sent when they finish setup (`syncPayoutAccount`). Disputes: refund / 50-50 split via `refundEscrow`.
+- Bid-Ready purchases and the Pro membership ($/mo from settings, remaining trial honored) also use Checkout. Contractors connect payouts from the dashboard Membership widget.
+
 ## Security Rule (non-negotiable)
 **Never expose raw EINs, W-9 files, or bank routing numbers on public endpoints.**
 - Only `einMasked` (e.g. `**-***4821`) is stored and returned.

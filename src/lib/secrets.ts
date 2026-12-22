@@ -15,6 +15,11 @@ export function ensureSecretEnv() {
     if (k) process.env.ANTHROPIC_API_KEY = k[0];
     else if (raw.trim() !== raw) process.env.ANTHROPIC_API_KEY = raw.trim();
   }
+  for (const name of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] as const) {
+    const v = process.env[name];
+    const m = v?.match(name === "STRIPE_SECRET_KEY" ? /(sk|rk)_(test|live)_[A-Za-z0-9]{10,}/ : /whsec_[A-Za-z0-9]{10,}/);
+    if (m) process.env[name] = m[0];
+  }
   const dir = "/etc/secrets";
   let files: string[] = [];
   try {
@@ -29,6 +34,8 @@ export function ensureSecretEnv() {
       const text = readFileSync(p, "utf8");
       const anth = text.match(/sk-ant-[A-Za-z0-9_\-]{20,}/);
       if (anth && !process.env.ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY = anth[0];
+      const sk = text.match(/(sk|rk)_(test|live)_[A-Za-z0-9]{10,}/);
+      if (sk && !process.env.STRIPE_SECRET_KEY) process.env.STRIPE_SECRET_KEY = sk[0];
       const gh = text.match(/\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/);
       if (gh && !process.env.GITHUB_TOKEN) process.env.GITHUB_TOKEN = gh[0];
     } catch {
@@ -41,6 +48,8 @@ export function ensureSecretEnv() {
 export function redactSecrets(msg: string) {
   return msg
     .replace(/sk-ant-[A-Za-z0-9_\-]+/g, "sk-ant-•••")
+    .replace(/(sk|rk)_(test|live)_[A-Za-z0-9]+/g, "$1_$2_•••")
+    .replace(/whsec_[A-Za-z0-9]+/g, "whsec_•••")
     .replace(/\b(gh[pousr]_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+)/g, "gh•••")
     .replace(/Bearer\s+\S+/gi, "Bearer •••");
 }

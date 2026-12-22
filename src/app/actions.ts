@@ -1,6 +1,9 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { getStripe } from "@/lib/stripe";
+import { redactSecrets } from "@/lib/secrets";
+import { completeBidReady, markEscrowFunded, payoutEscrow, refundEscrow, startEscrowCheckout, startMembershipCheckout, startOrderCheckout, startPayoutSetup } from "@/lib/payments";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "crypto";
@@ -26,6 +29,25 @@ import { estimateScope, type ScopeAnswers } from "@/lib/estimator";
 import { openChangePullRequest } from "@/lib/github";
 
 const refresh = (...paths: string[]) => paths.forEach((p) => revalidatePath(p));
+// Stripe calls can fail (bad key, Connect not enabled…): show a plain message instead of crashing.
+async function stripeTry<T>(fn: () => Promise<T>): Promise<{ ok: true; v: T } | { ok: false; error: string }> {
+  try { return { ok: true, v: await fn() }; } catch (e) {
+    const msg = redactSecrets(e instanceof Error ? e.message : String(e));
+    console.error("[stripe]", msg);
+    const error =
+      /connection to Stripe|ECONN|ETIMEDOUT|network/i.test(msg) ? "Couldn't reach Stripe just now — please try again in a minute."
+      : /signed up for Connect|Connect.*(not enabled|isn't enabled)|platform profile/i.test(msg) ? "Payouts need Stripe Connect turned on (Stripe Dashboard → Connect → Get started)."
+      : /api key|authentication|Invalid API Key/i.test(msg) ? "Stripe didn't accept the key — check STRIPE_SECRET_KEY in Render."
+      : `Payment service error: ${msg.slice(0, 160)}`;
+    return { ok: false, error };
+  }
+}
+async function siteOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
 
 // ---------------------------------------------------------------- roles & sessions
 export async function setRole(role: DemoRole) {
@@ -217,17 +239,16 @@ export async function acceptBidAndFund(bidId: string, depositPct: number) {
   const splits = bid.team.map((m) => ({ contractorId: m.contractorId, percent: m.splitPercent, amount: Math.round((fb.net * m.splitPercent) / 100) }));
   const buyer = await prisma.user.findUnique({ where: { id: bid.job.buyerId } });
   const credit = Math.min(buyer?.escrowCredit ?? 0, fb.deposit);
+  const stripeOn = !!getStripe();
   const esc = await prisma.escrowTransaction.create({
-    data: { jobId: bid.jobId, contractorId: bid.contractorId, totalAmount: bid.amount, depositAmount: fb.deposit, platformFeePercent: fb.pct, platformFeeAmount: Math.max(0, fb.fee - credit), netPayoutAmount: fb.net, status: "FUNDED", splitsJson: JSON.stringify(splits), creditApplied: credit },
+    data: { jobId: bid.jobId, contractorId: bid.contractorId, totalAmount: bid.amount, depositAmount: fb.deposit, platformFeePercent: fb.pct, platformFeeAmount: Math.max(0, fb.fee - credit), netPayoutAmount: fb.net, status: stripeOn ? "AWAITING_PAYMENT" : "NEW", splitsJson: JSON.stringify(splits), creditApplied: credit, amountCharged: Math.max(0, fb.deposit - credit) },
   });
-  if (credit && buyer) await prisma.user.update({ where: { id: buyer.id }, data: { escrowCredit: { decrement: credit } } });
-  await prisma.bidSubmission.update({ where: { id: bid.id }, data: { status: "AWARDED" } });
-  await prisma.bidSubmission.updateMany({ where: { jobId: bid.jobId, id: { not: bid.id } }, data: { status: "DECLINED" } });
-  await prisma.jobPosting.update({ where: { id: bid.jobId }, data: { status: "IN_PROGRESS" } });
-  await notify({ audience: "CONTRACTOR", contractorId: bid.contractorId, kind: "ESCROW_FUNDED", title: "You won the job — deposit funded", body: `${bid.job.title}: ${usd(bid.amount)} is secured in escrow. Buyer contact details are now unlocked.`, link: `/escrow/${esc.id}`, channels: ["IN_APP", "EMAIL", "SMS"] });
-  for (const sp of splits) await notify({ audience: "CONTRACTOR", contractorId: sp.contractorId, kind: "ESCROW_FUNDED", title: "Team bid awarded", body: `Your ${sp.percent}% sub share (${usd(sp.amount)}) on ${bid.job.title} is secured in escrow.`, link: `/escrow/${esc.id}`, channels: ["IN_APP", "EMAIL"] });
-  await audit(actorName("BUYER_MUNICIPAL"), "escrow.funded", "EscrowTransaction", esc.id, { amount: bid.amount, feePct: fb.pct });
-  refresh("/buyer", "/contractor", "/admin");
+  if (stripeOn) {
+    const r = await stripeTry(async () => startEscrowCheckout(esc.id, await siteOrigin()));
+    if (!r.ok) { await prisma.escrowTransaction.delete({ where: { id: esc.id } }); return { ok: false, error: r.error }; }
+    return { ok: true, escrowId: esc.id, checkoutUrl: r.v ?? undefined };
+  }
+  await markEscrowFunded(esc.id, actorName("BUYER_MUNICIPAL"));
   return { ok: true, escrowId: esc.id };
 }
 
@@ -273,6 +294,7 @@ export async function approveRelease(escrowId: string, rating?: number, review?:
   }
   await prisma.jobPosting.update({ where: { id: esc.jobId }, data: { status: "COMPLETED" } });
   if (esc.contractorId) await prisma.contractorProfile.update({ where: { id: esc.contractorId }, data: { completedJobs: { increment: 1 } } });
+  await payoutEscrow(escrowId);
   await notify({ audience: "CONTRACTOR", contractorId: esc.contractorId ?? undefined, kind: "PAYOUT_RELEASED", title: "Payout released", body: `${usd(esc.netPayoutAmount)} for "${esc.job.title}" is on its way. Publish a Detroit Project Spotlight to show it off!`, link: `/escrow/${escrowId}`, channels: ["IN_APP", "EMAIL", "SMS"] });
   await audit(actorName(role), "escrow.released", "EscrowTransaction", escrowId, { net: esc.netPayoutAmount, fee: esc.platformFeeAmount });
   refresh(`/escrow/${escrowId}`, "/buyer", "/contractor", "/admin");
@@ -319,6 +341,9 @@ export async function resolveDispute(disputeId: string, resolution: "RELEASE" | 
         : { status: "RELEASED", releaseReason: "DISPUTE_RELEASE", releasedAt: new Date() };
   await prisma.escrowTransaction.update({ where: { id: e.id }, data });
   await prisma.dispute.update({ where: { id: disputeId }, data: { status: "RESOLVED", resolution, resolvedAt: new Date() } });
+  if (resolution === "REFUND") await refundEscrow(e.id);
+  else if (resolution === "SPLIT") { await refundEscrow(e.id, 0.5); await payoutEscrow(e.id, 0.5); }
+  else await payoutEscrow(e.id);
   const msg = { RELEASE: "Payment released to the contractor.", REFUND: "Buyer refunded.", SPLIT: "Payment split 50/50." }[resolution];
   await notify({ audience: "CONTRACTOR", contractorId: e.contractorId ?? undefined, kind: "DISPUTE_RESOLVED", title: "Dispute resolved", body: `${e.job.title}: ${msg}`, link: `/escrow/${e.id}`, channels: ["IN_APP", "EMAIL"] });
   await notify({ audience: "BUYER", buyerId: e.job.buyerId, kind: "DISPUTE_RESOLVED", title: "Dispute resolved", body: `${e.job.title}: ${msg}`, link: `/escrow/${e.id}`, channels: ["IN_APP", "EMAIL"] });
@@ -566,19 +591,11 @@ export async function purchaseBidReady(contractorId: string, kind: "ORGANIZED" |
   const since = new Date(Date.now() - 86_400_000);
   if (await prisma.revenueOrder.findFirst({ where: { contractorId, kind: { startsWith: "CONCIERGE" }, createdAt: { gte: since } } })) return { ok: false, error: "You already started Bid-Ready today — we'll be in touch." };
   const amount = kind === "ORGANIZED" ? PRICING.conciergeOrganized : PRICING.conciergeDisorganized;
-  await prisma.revenueOrder.create({ data: { kind: `CONCIERGE_${kind}`, amount, contractorId, description: `Bid-Ready intake — ${c.legalName}` } });
-  // $150 bounty to whoever referred a contractor into the $1,500 package
-  if (kind === "DISORGANIZED" && c.referredByToken) {
-    const ref = await prisma.contractorReference.findUnique({ where: { verificationToken: c.referredByToken } });
-    if (ref) {
-      await prisma.referral.create({ data: { referrerContractorId: ref.contractorId, kind: "BID_READY", refereeName: c.legalName, status: "PAID", reward: "BOUNTY_150", rewardAmount: 150 } });
-      await notify({ audience: "CONTRACTOR", contractorId: ref.contractorId, kind: "REFERRAL_BOUNTY", title: "$150 referral bounty earned", body: `${c.legalName} started Concierge Bid-Ready through your referral.`, link: "/contractor/referrals", channels: ["IN_APP", "EMAIL"] });
-    }
-  }
-  await notify({ audience: "CONTRACTOR", contractorId, kind: "BID_READY_STARTED", title: "Bid-Ready intake started", body: "Our team will organize your W-9, insurance and license packet. Watch for an upload link.", channels: ["IN_APP", "EMAIL", "SMS"] });
-  await notify({ audience: "OPS_DIRECTOR", kind: "BID_READY_STARTED", title: `Bid-Ready purchase: ${c.legalName}`, body: `${usd(amount)} · ${kind.toLowerCase()} package`, link: "/admin" });
-  await audit(c.legalName, "bid_ready.purchased", "RevenueOrder", contractorId, { amount });
-  revalidatePath("/admin");
+  const order = await prisma.revenueOrder.create({ data: { kind: `CONCIERGE_${kind}`, amount, contractorId, description: `Bid-Ready intake — ${c.legalName}`, status: "PENDING" } });
+  const r = await stripeTry(async () => startOrderCheckout(order.id, await siteOrigin(), `/checkout/bid-ready?c=${contractorId}&paid=1`));
+  if (!r.ok) { await prisma.revenueOrder.delete({ where: { id: order.id } }); return { ok: false, error: r.error }; }
+  if (r.v) return { ok: true, amount, checkoutUrl: r.v };
+  await completeBidReady(order.id);
   return { ok: true, amount };
 }
 
@@ -662,4 +679,38 @@ export async function submitVisitorFeedback(input: { pagePath: string; found: st
     },
   });
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- Stripe: membership & contractor payouts
+export async function startMembership() {
+  if ((await getRole()) !== "CONTRACTOR") return { ok: false as const, error: "Contractor role required." };
+  const c = await getDemoContractor();
+  if (!c) return { ok: false as const, error: "Contractor not found." };
+  const r = await stripeTry(async () => startMembershipCheckout(c.id, await siteOrigin()));
+  if (!r.ok) return { ok: false as const, error: r.error };
+  if (r.v) return { ok: true as const, url: r.v };
+  await prisma.contractorProfile.update({ where: { id: c.id }, data: { subscriptionStatus: "ACTIVE" } });
+  await audit(c.legalName, "membership.started", "ContractorProfile", c.id, { demo: true });
+  refresh("/contractor");
+  return { ok: true as const, demo: true };
+}
+
+export async function startPayouts() {
+  if ((await getRole()) !== "CONTRACTOR") return { ok: false as const, error: "Contractor role required." };
+  const c = await getDemoContractor();
+  if (!c) return { ok: false as const, error: "Contractor not found." };
+  const r = await stripeTry(async () => startPayoutSetup(c.id, await siteOrigin()));
+  if (!r.ok) return { ok: false as const, error: r.error };
+  if (!r.v) return { ok: false as const, error: "Payouts turn on once Stripe is connected." };
+  return { ok: true as const, url: r.v };
+}
+
+export async function resumeEscrowCheckout(escrowId: string) {
+  if ((await getRole()) !== "BUYER_MUNICIPAL") return { ok: false as const, error: "Buyer role required." };
+  const esc = await prisma.escrowTransaction.findUnique({ where: { id: escrowId } });
+  if (!esc || (esc.status !== "AWAITING_PAYMENT" && esc.status !== "NEW")) return { ok: false as const, error: "This payment is already complete." };
+  if (!getStripe()) { await markEscrowFunded(esc.id, actorName("BUYER_MUNICIPAL")); return { ok: true as const }; }
+  const r = await stripeTry(async () => startEscrowCheckout(esc.id, await siteOrigin()));
+  if (!r.ok) return { ok: false as const, error: r.error };
+  return r.v ? { ok: true as const, url: r.v } : { ok: false as const, error: "Couldn't start checkout." };
 }

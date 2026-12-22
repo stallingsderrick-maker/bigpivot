@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { stripeMode } from "@/lib/stripe";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { getRole, isAdmin } from "@/lib/role";
@@ -65,7 +66,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         fees: { standardFeePct: settings.standardFeePct, largeFeePct: settings.largeFeePct, threshold: settings.threshold, inspectionDays: settings.inspectionDays },
         subscription: settings.subscriptionMonthly,
         counts: { verified: roster.length, pending: pending.length, buyers, jobs, escrows },
-        integrations: { ai: aiAvailable(), github: !!process.env.GITHUB_TOKEN },
+        integrations: { ai: aiAvailable(), github: !!process.env.GITHUB_TOKEN, stripe: stripeMode() },
       }}
     />
   );

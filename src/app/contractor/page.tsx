@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PaymentButtons } from "./PaymentButtons";
+import { stripeMode } from "@/lib/stripe";
 import { getSiteFeatures } from "@/lib/sitefeatures";
 import { GOV_ROLE } from "@/lib/samples";
 import { CalendarClock, Gift, Vault } from "lucide-react";
@@ -23,8 +25,8 @@ const DEFS = [
   { key: "membership", label: "Membership" },
 ];
 
-export default async function ContractorDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const { welcome } = await searchParams;
+export default async function ContractorDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string; payouts?: string; member?: string }> }) {
+  const { welcome, payouts, member } = await searchParams;
   if ((await getRole()) !== "CONTRACTOR") return <AccessDenied who="Verified contractors" href="/" />;
   const c = await getDemoContractor();
   if (!c) return null;
@@ -135,6 +137,7 @@ export default async function ContractorDashboard({ searchParams }: { searchPara
       <div className="text-sm">
         <p><b className="text-navy">{c.subscriptionStatus === "TRIAL" ? "BIGPIVOT60 free trial" : c.subscriptionStatus === "ACTIVE" ? "Active member" : "No membership"}</b> · {usd(c.subscriptionPrice)}/mo</p>
         {c.trialEndsAt && <p className="text-xs text-slate-500">Trial ends {c.trialEndsAt.toLocaleDateString()} — then billed automatically.</p>}
+        <PaymentButtons member={c.subscriptionStatus === "ACTIVE"} payoutsEnabled={c.payoutsEnabled} hasAccount={!!c.stripeAccountId} live={stripeMode() !== "off"} />
         <div className="mt-3 flex gap-2">
           <Link href="/contractor/capability-statement" className="btn-secondary text-xs">Capability Statement ($199)</Link>
           <Link href="/contractor/onboarding" className="btn-secondary text-xs">Update documents</Link>
@@ -146,8 +149,8 @@ export default async function ContractorDashboard({ searchParams }: { searchPara
   return (
     <>
       <div className="mx-auto mt-4 max-w-7xl px-4">
-        <div className={`rounded-xl border p-4 text-sm ${welcome ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-slate-800"}`}>
-          {welcome ? <><b>Welcome aboard! 🎉</b> Your application is in review. Below is a <b>sample dashboard</b> filled with example data so you can see how it works — your real jobs, payments and Trust Score show up here once you&apos;re approved.</> : <><b>Sample dashboard</b> — example data showing how Big Pivot works for a verified contractor.</>}
+        <div className={`rounded-xl border p-4 text-sm ${welcome || payouts === "ready" || member ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-slate-800"}`}>
+          {payouts === "ready" ? <><b>Payouts are set up ✓</b> Released job payments now go straight to your bank account.</> : payouts === "pending" ? <><b>Almost there.</b> Stripe still needs a few details before payouts can start — click &ldquo;Finish payout setup&rdquo; in Membership.</> : member ? <><b>Membership active ✓</b> Thanks for joining Big Pivot Pro.</> : welcome ? <><b>Welcome aboard! 🎉</b> Your application is in review. Below is a <b>sample dashboard</b> filled with example data so you can see how it works — your real jobs, payments and Trust Score show up here once you&apos;re approved.</> : <><b>Sample dashboard</b> — example data showing how Big Pivot works for a verified contractor.</>}
         </div>
       </div>
       <Dashboard kind="CONTRACTOR" title={`Welcome back, ${c.ownerFirstName || c.legalName}`} subtitle={`${c.dbaName ?? c.legalName} · ${c.primaryTrade}`} defs={DEFS} widgets={widgets} enabled={enabled} />

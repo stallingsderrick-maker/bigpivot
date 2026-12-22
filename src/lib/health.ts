@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { stripeMode } from "./stripe";
 import { getStatus } from "./status";
 import { notify } from "./notify";
 import { ensureSecretEnv } from "./secrets";
@@ -27,6 +28,8 @@ export async function healthReport() {
   });
   const feed = await getStatus<FeedStatus>("bidFeed").catch(() => null);
   checks.push({ name: "Bid feed", ok: !feed || feed.value.state !== "CACHED_FALLBACK", detail: feed?.value.message ?? "not checked yet" });
+  const sm = stripeMode();
+  checks.push({ name: "Payments (Stripe)", ok: true, detail: sm === "off" ? "Demo payments (add STRIPE_SECRET_KEY to take real payments)" : sm === "test" ? "Stripe TEST mode — fake cards only" : "Stripe LIVE — real money" });
   checks.push({ name: "AI Co-Pilot", ok: true, detail: process.env.ANTHROPIC_API_KEY ? "Claude connected" : "Demo brain (add ANTHROPIC_API_KEY for full AI)" });
   checks.push({ name: "GitHub change requests", ok: true, detail: process.env.GITHUB_TOKEN ? "live (opens issues/PRs)" : "simulated (add GITHUB_TOKEN)" });
   checks.push({ name: "Email / SMS delivery", ok: true, detail: "simulated — messages are logged in the notification center" });
