@@ -46,6 +46,8 @@ Private-owner focus: most work comes from private owners (landlords, homeowners,
 
 Simple sample data: `src/lib/simplify.ts` `simplifyDemoData()` (once per DB, from `runAutomations`) trims the seed to 4 verified pros, 2 pending applicants, a property manager (Continental — the demo buyer, `DEMO_BUYER_EMAIL`) and a few private owners, with modest numbers. It only removes seeded records (`.demo` emails / sample names). Sign-ups with gaps get a `MISSING_ITEMS` checklist by email + text (simulated until a provider is connected) with a 1-click Bid-Ready link, shown on the `/join` finish screen too.
 
+Layout: pages should be tight and process-led. Home is two paths ("I need work done" / "I'm a contractor"), each 4 steps. `src/components/ProcessSteps.tsx` (`FLOWS.buyer` / `FLOWS.contractor`) is the "you are here" bar on /buyer/jobs/new, /buyer, /escrow, /bids, /contractor/onboarding, /contractor — add it to any new step page. Default reading format is compact. Comments panel has "Copy all open comments for Claude" so Derrick can paste his notes into chat.
+
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 
 ## "No Jack Legs" Hard Quality Gate

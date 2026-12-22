@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProcessSteps } from "@/components/ProcessSteps";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { getDemoBuyer } from "@/lib/identity";
@@ -113,5 +114,5 @@ export default async function BuyerDashboard() {
     ),
   };
 
-  return <Dashboard kind="BUYER" title={`${buyer.orgName} dashboard`} subtitle="Quotes, inspections and payments — handled automatically." defs={DEFS} widgets={widgets} enabled={enabled} />;
+  return <><ProcessSteps flow="buyer" current={1} /><Dashboard kind="BUYER" title={`${buyer.orgName} dashboard`} subtitle="Quotes, inspections and payments — handled automatically." defs={DEFS} widgets={widgets} enabled={enabled} /></>;
 }

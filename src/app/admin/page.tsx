@@ -77,7 +77,7 @@ async function settingsFor(origin: string) {
   const jar = await cookies();
   const look = (await getStatus<{ scheme: string; format: string }>("site.look").catch(() => null))?.value;
   const siteScheme = isScheme(look?.scheme) ? look.scheme : "civic";
-  const siteFormat = isFormat(look?.format) ? look.format : "comfortable";
+  const siteFormat = isFormat(look?.format) ? look.format : "compact";
   const cs = jar.get("bp_scheme")?.value, cf = jar.get("bp_format")?.value;
   const sf = await getSiteFeatures();
   const inviteUrl = `${origin}/join?promo=${PRICING.promoCode}`;

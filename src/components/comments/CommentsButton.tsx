@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { GitPullRequest, Loader2, MessageSquareText, Mic, MicOff, X } from "lucide-react";
+import { ClipboardCopy, GitPullRequest, Loader2, MessageSquareText, Mic, MicOff, X } from "lucide-react";
 import { addComment, commentToChangeRequest, listComments, setCommentStatus } from "@/app/actions";
 import { useDictation } from "@/components/voice/useVoice";
 
@@ -48,6 +48,15 @@ export function CommentsButton({ canMakeRequests }: { canMakeRequests: boolean }
               {msg && <span className="text-xs text-emerald-700">{msg}</span>}
             </div>
           </form>
+          {canMakeRequests && (
+            <button type="button" onClick={async () => {
+              const open = items.filter((c) => c.status === "OPEN" || c.status === "PLANNED");
+              const text = `My Big Pivot comments (${open.length}):\n\n` + open.map((c, i) => `${i + 1}. Page ${c.pagePath}${c.pageTitle ? ` (${c.pageTitle})` : ""}:\n${c.body}`).join("\n\n");
+              await navigator.clipboard.writeText(text); setMsg(`Copied ${open.length} comment${open.length === 1 ? "" : "s"} — paste them to Claude.`); setTimeout(() => setMsg(""), 4000);
+            }} className="flex items-center justify-center gap-1.5 border-b border-slate-200 bg-amber-50 py-2 text-xs font-semibold text-navy hover:bg-amber-100">
+              <ClipboardCopy className="h-3.5 w-3.5 text-gold" /> Copy all open comments for Claude
+            </button>
+          )}
           <div className="flex border-b border-slate-200 text-xs font-semibold">
             {(["page", "all"] as const).map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`flex-1 border-b-2 py-2 ${tab === k ? "border-brand text-navy" : "border-transparent text-slate-500"}`}>{k === "page" ? "This page" : "All pages"}</button>

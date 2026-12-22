@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ProcessSteps } from "@/components/ProcessSteps";
 import { prisma } from "@/lib/prisma";
 import { getRole } from "@/lib/role";
 import { EscrowFlow } from "./EscrowFlow";
@@ -22,6 +23,8 @@ export default async function EscrowPage({ params, searchParams }: { params: Pro
   const subNames = splits.length ? Object.fromEntries((await prisma.contractorProfile.findMany({ where: { id: { in: splits.map((s) => s.contractorId) } }, select: { id: true, legalName: true } })).map((c) => [c.id, c.legalName])) : {};
   // Deposit is funded on this page, so both sides may now see each other's contact details.
   return (
+    <>
+    <ProcessSteps flow={role === "CONTRACTOR" ? "contractor" : "buyer"} current={role === "CONTRACTOR" ? 3 : e.status === "FUNDED" ? 2 : 3} />
     <EscrowFlow
       role={role}
       escrow={{
@@ -34,5 +37,6 @@ export default async function EscrowPage({ params, searchParams }: { params: Pro
       dispute={e.disputes[0] ? { id: e.disputes[0].id, reason: e.disputes[0].reason, buyerEvidence: e.disputes[0].buyerEvidence, contractorEvidence: e.disputes[0].contractorEvidence, status: e.disputes[0].status, resolution: e.disputes[0].resolution, summary: e.disputes[0].summary } : null}
       splits={splits.map((s) => ({ ...s, name: subNames[s.contractorId] ?? "Sub" }))}
     />
+    </>
   );
 }

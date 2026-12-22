@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Look & feel: the viewer's own pick (cookie) or the site default Derrick chose
   const siteLook = (await getStatus<{ scheme: string; format: string }>("site.look").catch(() => null))?.value;
   const siteScheme = isScheme(siteLook?.scheme) ? siteLook.scheme : "civic";
-  const siteFormat = isFormat(siteLook?.format) ? siteLook.format : "comfortable";
+  const siteFormat = isFormat(siteLook?.format) ? siteLook.format : "compact"; // tighter by default; change in Admin → Settings
   const cScheme = jar.get("bp_scheme")?.value;
   const cFormat = jar.get("bp_format")?.value;
   const scheme = isScheme(cScheme) ? cScheme : siteScheme;
@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <EasyPrompt undecided={!easyCookie} />
         <main>{children}</main>
         {(features.feedback || role === "SUPER_ADMIN") && <VisitorFeedback preview={!features.feedback} />}
-        <footer className="mt-20 border-t border-slate-200 bg-card">
+        <footer className="mt-10 border-t border-slate-200 bg-card">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:justify-between">
             <p>© 2026 Big Pivot / Sedart Trades Marketplace · Detroit, Michigan · <Link href="/sitemap" className="underline">Site map</Link> · <Link href="/how-it-works" className="underline">How it works</Link></p>
             <p>Demo environment — sample data only. EINs, W-9s and bank details are never shown publicly.</p>

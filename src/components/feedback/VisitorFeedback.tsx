@@ -31,7 +31,7 @@ function FeedbackCard({ pathname, preview }: { pathname: string; preview: boolea
   );
 
   return (
-    <section className="mx-auto mt-16 max-w-3xl px-4" aria-label="Page feedback">
+    <section className="mx-auto mt-8 max-w-3xl px-4" aria-label="Page feedback">
       <div className="rounded-2xl border border-slate-200 bg-card p-5">
         <div className="flex items-center gap-2 font-bold text-navy"><MessageCircleHeart className="h-5 w-5 text-gold" /> Help us improve this page {preview && <span className="text-xs font-normal text-amber-700">(preview — hidden from visitors)</span>}</div>
         <p className="text-xs text-slate-500">Anonymous — takes 10 seconds.</p>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProcessSteps } from "@/components/ProcessSteps";
 import { PaymentButtons } from "./PaymentButtons";
 import { stripeMode } from "@/lib/stripe";
 import { getSiteFeatures } from "@/lib/sitefeatures";
@@ -153,6 +154,7 @@ export default async function ContractorDashboard({ searchParams }: { searchPara
           {payouts === "ready" ? <><b>Payouts are set up ✓</b> Released job payments now go straight to your bank account.</> : payouts === "pending" ? <><b>Almost there.</b> Stripe still needs a few details before payouts can start — click &ldquo;Finish payout setup&rdquo; in Membership.</> : member ? <><b>Membership active ✓</b> Thanks for joining Big Pivot Pro.</> : welcome ? <><b>Welcome aboard! 🎉</b> Your application is in review. Below is a <b>sample dashboard</b> filled with example data so you can see how it works — your real jobs, payments and Trust Score show up here once you&apos;re approved.</> : <><b>Sample dashboard</b> — example data showing how Big Pivot works for a verified contractor.</>}
         </div>
       </div>
+      <ProcessSteps flow="contractor" current={3} />
       <Dashboard kind="CONTRACTOR" title={`Welcome back, ${c.ownerFirstName || c.legalName}`} subtitle={`${c.dbaName ?? c.legalName} · ${c.primaryTrade}`} defs={DEFS} widgets={widgets} enabled={enabled} />
     </>
   );

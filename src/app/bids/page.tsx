@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ProcessSteps } from "@/components/ProcessSteps";
 import { getRole } from "@/lib/role";
 import { parseJson } from "@/lib/public";
 import { BidBoard } from "./BidBoard";
@@ -27,6 +28,8 @@ export default async function BidsPage() {
     }),
   ]);
   return (
+    <>
+    {role !== "BUYER_MUNICIPAL" && <ProcessSteps flow="contractor" current={2} />}
     <BidBoard
       role={role}
       fees={fees}
@@ -40,5 +43,6 @@ export default async function BidsPage() {
         buyerOrg: j.buyer.orgName ?? "Buyer", bidCount: j._count.bids,
       }))}
     />
+    </>
   );
 }
