@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { maskEin, passesGate } from "@/lib/gate";
+import { gateChecks, maskEin, passesGate } from "@/lib/gate";
 import type { DemoRole } from "@/lib/constants";
 import { PRICING, feeBreakdown, usd } from "@/lib/fees";
 import { getRole, requireRole, requireModule } from "@/lib/role";
@@ -121,8 +121,20 @@ export type OnboardingInput = {
   davisBaconReady: boolean; hudCapitalFundReady: boolean; badges: string[]; zipCode: string; bio: string;
   promoCode: string; referredByToken?: string;
   quickStart?: boolean; // simple /join sign-up: references can be added later
+  contactName?: string; contactEmail?: string; contactPhone?: string;
   subs: { subCompanyName: string; trade: string; glPolicyNumber: string; expiresAt: string }[];
   references: { contactName: string; companyName: string; email: string; phone: string; projectSummary: string }[];
+};
+
+// Plain-English "how to fix it" for each gate item (used in the sign-up checklist email/text).
+const MISSING_HELP: Record<string, string> = {
+  entity: "• An LLC or corporation (we can help you form one).",
+  ein: "• Your EIN — free from irs.gov in about 10 minutes.",
+  w9: "• A current W-9 (March 2024 version) — free from irs.gov.",
+  bank: "• A business bank account in your company's name.",
+  lara: "• Your Michigan LARA license number.",
+  gl: "• $1M general liability insurance — ask your agent for an ACORD 25 certificate (we can connect you with one).",
+  net45: "• A plan for 30–45 day payment terms (ask us about getting paid early).",
 };
 
 export async function submitOnboarding(input: OnboardingInput) {
@@ -143,6 +155,7 @@ export async function submitOnboarding(input: OnboardingInput) {
       hasPerformanceBond: input.hasPerformanceBond, davisBaconReady: input.davisBaconReady, hudCapitalFundReady: input.hudCapitalFundReady,
       net45Capacity: input.net45Capacity, w9OnFile: input.w9Rev2024, bankNameMatch, badgesJson: JSON.stringify(input.badges),
       bio: input.bio, zipCode: input.zipCode || "48201", verificationStatus: "PENDING",
+      email: input.contactEmail?.slice(0, 120) ?? "", phone: input.contactPhone?.slice(0, 30) ?? "", ownerFirstName: (input.contactName ?? "").split(" ")[0].slice(0, 40), ownerLastName: (input.contactName ?? "").split(" ").slice(1).join(" ").slice(0, 60),
       subscriptionStatus: promoApplied ? "TRIAL" : "NONE", trialEndsAt: promoApplied ? new Date(Date.now() + PRICING.promoTrialDays * 86_400_000) : null,
       referredByToken: input.referredByToken || null,
       subCOIs: input.usesSubcontractors
@@ -169,8 +182,15 @@ export async function submitOnboarding(input: OnboardingInput) {
   }
   await notify({ audience: "OPS_DIRECTOR", kind: "NEW_APPLICANT", title: `New compliance packet: ${input.legalName}`, body: `${input.primaryTrade} · ${passesGate(profile) ? "all automated checks passed" : "needs review"}`, link: "/admin", channels: ["IN_APP", "EMAIL"] });
   await audit(input.legalName, "contractor.applied", "ContractorProfile", profile.id, { gatePass: passesGate(profile), promoApplied });
+  // Missing items → friendly checklist by email + text, with a 1-click way to get help.
+  const missing = gateChecks(profile).filter((x) => !x.pass).map((x) => ({ key: x.key, label: x.label }));
+  if (missing.length) {
+    await notify({ audience: "CONTRACTOR", contractorId: profile.id, kind: "MISSING_ITEMS", title: `${input.legalName}: ${missing.length} item${missing.length > 1 ? "s" : ""} left to get verified`,
+      body: `Thanks for signing up! To be listed you still need: ${missing.map((m) => MISSING_HELP[m.key] ?? m.label).join(" ")} Want us to handle it? Our Bid-Ready team gets you ready: /checkout/bid-ready?c=${profile.id}`,
+      link: `/checkout/bid-ready?c=${profile.id}`, channels: ["EMAIL", "SMS", "IN_APP"] });
+  }
   refresh("/admin");
-  return { ok: true as const, id: profile.id, references: profile.references.map((r) => ({ contactName: r.contactName, companyName: r.companyName, verificationToken: r.verificationToken })), promoApplied, gatePass: passesGate(profile) };
+  return { ok: true as const, id: profile.id, missing, references: profile.references.map((r) => ({ contactName: r.contactName, companyName: r.companyName, verificationToken: r.verificationToken })), promoApplied, gatePass: passesGate(profile) };
 }
 
 export async function verifyReference(token: string, rating: number, comment: string) {
@@ -230,7 +250,7 @@ export async function createJobFromScope(answers: ScopeAnswers, edits: { title: 
 
 // ---------------------------------------------------------------- escrow lifecycle
 export async function acceptBidAndFund(bidId: string, depositPct: number) {
-  if ((await getRole()) !== "BUYER_MUNICIPAL") return { ok: false, error: "Switch to the Municipal Buyer role." };
+  if ((await getRole()) !== "BUYER_MUNICIPAL") return { ok: false, error: "Switch to the property owner / buyer view." };
   const bid = await prisma.bidSubmission.findUnique({ where: { id: bidId }, include: { job: true, team: true, contractor: { include: { references: { where: { verified: true } } } } } });
   if (!bid) return { ok: false, error: "Quote not found." };
   const s = await getFeeSettings();

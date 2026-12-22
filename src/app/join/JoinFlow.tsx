@@ -12,6 +12,10 @@ import { Explainer } from "@/components/easy/EasyMode";
 type Ref = { contactName: string; companyName: string; email: string; phone: string; projectSummary: string };
 const blankRef = (): Ref => ({ contactName: "", companyName: "", email: "", phone: "", projectSummary: "" });
 const TRADE_EMOJI: Record<string, string> = { HVAC: "❄️", Electrical: "⚡", Plumbing: "🚰", Roofing: "🏠", Landscaping: "🌳", "Commercial Alteration": "🔨", "Low-Voltage/Security": "📹" };
+const MISSING_SHORT: Record<string, string> = {
+  entity: "Form an LLC or corporation", ein: "Add your EIN (tax ID)", w9: "Current W-9 form", bank: "Business bank account in your company's name",
+  lara: "Michigan LARA license number", gl: "$1M liability insurance certificate", net45: "A plan for 30–45 day payment terms",
+};
 const inAYear = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
 
 // A one-question-at-a-time contractor sign-up. No menus, big buttons, a progress bar that fills up.
@@ -20,7 +24,7 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ gatePass: boolean; promoApplied: boolean } | null>(null);
+  const [done, setDone] = useState<{ gatePass: boolean; promoApplied: boolean; id: string; missing: { key: string; label: string }[] } | null>(null);
   const [f, setF] = useState({
     trade: "", legalName: "", dbaName: "", entityType: "", zipCode: "", ein: "", lara: "", glAmount: 0, glExpires: inAYear(),
     w9: null as boolean | null, bankName: "", net45: null as boolean | null, badges: [] as string[], usesSubs: false, contactName: "", phone: "", email: "", refs: [blankRef(), blankRef(), blankRef()],
@@ -149,10 +153,11 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
       additionalInsured: "", net45Capacity: !!f.net45, usesSubcontractors: f.usesSubs, hasPerformanceBond: false, davisBaconReady: false, hudCapitalFundReady: false,
       badges: f.badges, zipCode: f.zipCode, bio: `Contact: ${f.contactName} · ${f.email}${f.phone ? ` · ${f.phone}` : ""}`, promoCode: promo, referredByToken,
       quickStart: true, subs: [], references: f.refs.filter((r) => r.contactName && r.email),
+      contactName: f.contactName.trim(), contactEmail: f.email.trim(), contactPhone: f.phone.trim(),
     };
     const r = await submitOnboarding(input);
     if (!r.ok) { setError(r.error); return; }
-    setDone({ gatePass: r.gatePass, promoApplied: r.promoApplied });
+    setDone({ gatePass: r.gatePass, promoApplied: r.promoApplied, id: r.id, missing: r.missing });
   });
 
   return (
@@ -174,7 +179,16 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
             <div className="space-y-4">
               <PartyPopper className="mx-auto h-16 w-16 text-gold" />
               <h1 className="text-3xl font-extrabold text-navy">You&apos;re in! 🎉</h1>
-              <p className="text-slate-700">Thanks, {f.contactName.split(" ")[0] || "friend"}. Our team is reviewing <b>{f.legalName}</b> now. {done.gatePass ? "Everything we need looks complete — expect approval soon." : "We'll text and email you about anything still missing — no stress."}</p>
+              <p className="text-slate-700">Thanks, {f.contactName.split(" ")[0] || "friend"}. Our team is reviewing <b>{f.legalName}</b> now. {done.gatePass ? "Everything we need looks complete — expect approval soon." : "You're registered — just a few things left before you can be listed."}</p>
+              {done.missing.length > 0 && (
+                <div className="mx-auto max-w-sm rounded-xl border-2 border-gold-bright bg-amber-50 p-4 text-left text-sm">
+                  <div className="font-bold text-navy">Still needed to get listed</div>
+                  <ul className="mt-1 space-y-1 text-slate-700">{done.missing.map((m) => <li key={m.key} className="flex gap-1.5"><span className="text-gold">•</span>{MISSING_SHORT[m.key] ?? m.label}</li>)}</ul>
+                  <p className="mt-2 text-slate-700">We just sent this checklist to <b>{f.email}</b>{f.phone ? <> and by text to <b>{f.phone}</b></> : null}.</p>
+                  <Link href={`/checkout/bid-ready?c=${done.id}`} className="btn-gold mt-3 w-full justify-center">Have our team get you ready</Link>
+                  <p className="mt-1 text-center text-xs text-slate-500">We handle the paperwork, insurance and license for you.</p>
+                </div>
+              )}
               {done.promoApplied && <p className="font-semibold text-emerald-700">Your {trialDays}-day free trial has started.</p>}
               <div className="mx-auto max-w-sm rounded-xl bg-card p-4 text-left text-sm">
                 <div className="font-bold text-navy">What happens next</div>

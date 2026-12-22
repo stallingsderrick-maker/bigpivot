@@ -44,6 +44,8 @@ Site Features (public on/off switches, Derrick only, Architect → "Switches" ta
 
 Private-owner focus: most work comes from private owners (landlords, homeowners, small businesses). `src/lib/samples.ts` `ensurePrivateSamples()` adds private-owner sample jobs once per database (runs from `runAutomations`, so the live server gets them too). Site feature `govBids` (off by default) hides City/DHC solicitations and `BUYER_MUNICIPAL` jobs from `/bids`, contractor dashboards and the home page; the admin Bid Digest tab is unaffected. `/join` has a "Need help?" panel (`src/app/join/JoinHelp.tsx`, per-step tips aligned with the steps) and finishes by opening the sample contractor dashboard (`/contractor?welcome=1`).
 
+Simple sample data: `src/lib/simplify.ts` `simplifyDemoData()` (once per DB, from `runAutomations`) trims the seed to 4 verified pros, 2 pending applicants, a property manager (Continental — the demo buyer, `DEMO_BUYER_EMAIL`) and a few private owners, with modest numbers. It only removes seeded records (`.demo` emails / sample names). Sign-ups with gaps get a `MISSING_ITEMS` checklist by email + text (simulated until a provider is connected) with a 1-click Bid-Ready link, shown on the `/join` finish screen too.
+
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 
 ## "No Jack Legs" Hard Quality Gate

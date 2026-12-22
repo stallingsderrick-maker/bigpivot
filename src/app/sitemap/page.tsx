@@ -22,7 +22,7 @@ const GROUPS: { key: string; title: string; who: string; icon: typeof Map; items
     items: [
       { href: "/contractors", t: "Find Contractors", d: "Search only fully verified contractors by trade and certification." },
       { href: "/buyer/jobs/new", t: "Post a Scope", d: "Answer 4 questions — we write the scope, estimate the price and alert matching pros." },
-      { href: "/buyer", t: "Buyer Dashboard", d: "Quotes received, jobs in progress, inspections and payments (switch to Municipal Buyer)." },
+      { href: "/buyer", t: "Buyer Dashboard", d: "Quotes received, jobs in progress, inspections and payments (see the site as a property owner)." },
       { href: "/checkout/demo", t: "Escrow Checkout", d: "See how payment is held safely until the work is inspected." },
     ],
   },

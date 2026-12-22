@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { simplifyDemoData } from "./simplify";
 import { payoutEscrow } from "./payments";
 import { ensurePrivateSamples } from "./samples";
 import { notify } from "./notify";
@@ -18,6 +19,7 @@ export type AutomationReport = { ranAt: string; actions: string[] };
 // is up, and on demand from /api/cron (for an external scheduler) and admin pages.
 export async function runAutomations({ force = false } = {}): Promise<AutomationReport> {
   await ensurePrivateSamples();
+  await simplifyDemoData();
   const last = await getStatus<AutomationReport>("automations.lastRun");
   if (!force && last && Date.now() - last.updatedAt.getTime() < 60_000) return last.value;
 

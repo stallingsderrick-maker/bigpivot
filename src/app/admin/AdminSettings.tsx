@@ -145,7 +145,7 @@ export function AdminSettings(p: SettingsProps) {
         <h2 className="flex items-center gap-2 text-lg font-bold text-navy"><Eye className="h-5 w-5 text-brand" /> See the site as someone else</h2>
         <p className="text-sm text-slate-600">This signs you out of admin. Sign back in at /login when you&apos;re done.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {([["PUBLIC", "A visitor", "/"], ["CONTRACTOR", "A verified contractor", "/contractor"], ["BUYER_MUNICIPAL", "A City / DHC buyer", "/buyer"]] as const).map(([r, l, href]) => (
+          {([["PUBLIC", "A visitor", "/"], ["CONTRACTOR", "A verified contractor", "/contractor"], ["BUYER_MUNICIPAL", "A property owner / buyer", "/buyer"]] as const).map(([r, l, href]) => (
             <button key={r} disabled={busy} onClick={() => start(async () => { await setRole(r); router.push(href); router.refresh(); })} className="btn-secondary text-sm">{l}</button>
           ))}
         </div>

@@ -13,7 +13,7 @@ export const BADGES = ["MBE", "WBE", "HUD Section 3", "Detroit-Based", "Veteran-
 export const DEMO_ROLES = [
   { key: "PUBLIC", label: "Public Visitor" },
   { key: "CONTRACTOR", label: "Verified Contractor" },
-  { key: "BUYER_MUNICIPAL", label: "Municipal Buyer" },
+  { key: "BUYER_MUNICIPAL", label: "Property Owner / Buyer" },
 ] as const;
 
 export type DemoRole = "PUBLIC" | "CONTRACTOR" | "BUYER_MUNICIPAL" | "OPS_DIRECTOR" | "SUPER_ADMIN";
@@ -35,4 +35,4 @@ export function currentSeasonIndex(d = new Date()) {
 
 // Demo identities used by the role bar
 export const DEMO_CONTRACTOR_NAME = "Corktown Builders Group LLC";
-export const DEMO_BUYER_EMAIL = "procurement@dhc.demo";
+export const DEMO_BUYER_EMAIL = "pm@continental.demo"; // property manager (most work is private owners)

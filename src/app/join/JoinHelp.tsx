@@ -20,6 +20,7 @@ export const STEP_TIPS: { q: string; a: string }[] = [
 const GENERAL: { t: string; body: string[] }[] = [
   { t: "How Big Pivot works", body: ["Property owners, landlords and businesses post jobs.", "Only verified contractors can quote — so you're not competing with unlicensed \"jack legs\".", "When an owner hires you, they pay up front into a protected account. You do the work, upload before/after photos, and get paid after a short inspection window."] },
   { t: "How it helps you", body: ["Steady, real jobs without paying for leads that go nowhere.", "Payment is secured before you start — no chasing invoices.", "Good reviews raise your Trust Score, which puts you at the top and lowers your fee.", "Free tools: a professional Capability Statement, insurance reminders, and weekly job alerts by text."] },
+  { t: "Missing something? We'll help you get right", body: ["Keep going — you can finish signing up even if you don't have everything yet.", "When you're done, we email and text you a simple checklist of what's left and how to get each item.", "Short on time? Our Bid-Ready team does it for you: forming your LLC, W-9, insurance certificate, license lookup and bank letter.", "We can also connect you with insurance agents and with partners who pay invoices early."] },
   { t: "What to expect", body: ["Today: finish sign-up (about 10 minutes).", "1–2 business days: we review your license and insurance.", "Your references get a quick link to vouch for you.", "Once approved: you show up in search and get alerts when jobs in your trade are posted."] },
 ];
 
