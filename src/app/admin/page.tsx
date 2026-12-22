@@ -62,6 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       published={published}
       initialTab={tab}
       settings={role === "SUPER_ADMIN" ? await settingsFor(`${proto}://${host}`) : null}
+      marine={role === "SUPER_ADMIN" ? await marineFor() : null}
       blueprint={{
         fees: { standardFeePct: settings.standardFeePct, largeFeePct: settings.largeFeePct, threshold: settings.threshold, inspectionDays: settings.inspectionDays },
         subscription: settings.subscriptionMonthly,
@@ -85,5 +86,24 @@ async function settingsFor(origin: string) {
     scheme: isScheme(cs) ? cs : siteScheme, format: isFormat(cf) ? cf : siteFormat, siteScheme, siteFormat,
     features: SITE_FEATURE_KEYS.map((k) => ({ key: k, label: SITE_FEATURES[k].label, blurb: SITE_FEATURES[k].blurb, enabled: sf[k] })),
     inviteUrl, inviteQr: await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 200 }),
+  };
+}
+
+// Derrick-only Marine tab data.
+async function marineFor() {
+  const { getMarineFeatures, MARINE_FEATURES, MARINE_FEATURE_KEYS } = await import("@/lib/marine/features");
+  const { ensureMarineSamples } = await import("@/lib/marine/samples");
+  await ensureMarineSamples();
+  const f = await getMarineFeatures();
+  const [pros, boaters, jobs, open, groups, events, trips, msgs] = await Promise.all([
+    prisma.marinePro.count(), prisma.boater.count(), prisma.marineJob.count(),
+    prisma.marineJob.count({ where: { status: { notIn: ["COMPLETED", "DECLINED"] } } }),
+    prisma.marineGroup.count(), prisma.marineEvent.count({ where: { startsAt: { gt: new Date() } } }), prisma.marineTrip.count(),
+    prisma.marineMessage.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
+  ]);
+  return {
+    features: MARINE_FEATURE_KEYS.map((k) => ({ key: k, label: MARINE_FEATURES[k].label, blurb: MARINE_FEATURES[k].blurb, phase: MARINE_FEATURES[k].phase, enabled: f[k] })),
+    stats: [{ label: "Mechanics", value: pros }, { label: "Boaters", value: boaters }, { label: "Jobs", value: jobs }, { label: "Open jobs", value: open }, { label: "Groups", value: groups }, { label: "Upcoming events", value: events + " · " + trips + " trips" }],
+    messages: msgs.map((m) => ({ id: m.id, to: m.to, channel: m.channel, body: m.body, status: m.status, at: m.createdAt.toISOString() })),
   };
 }

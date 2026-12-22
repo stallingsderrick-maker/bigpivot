@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { DemoRoleBar } from "@/components/DemoRoleBar";
@@ -40,6 +40,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const format = isFormat(cFormat) ? cFormat : siteFormat;
   const easyCookie = jar.get("bp_easy")?.value;
   const features = await getSiteFeatures();
+  // The marine app (/marine) has its own layout and look.
+  if ((await headers()).get("x-bp-path")?.startsWith("/marine")) {
+    return (
+      <html lang="en" data-scheme="riverfront" data-format="compact">
+        <head><style>{schemeCss}</style></head>
+        <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
+          <EasyModeProvider initial={easyCookie === "on"}>{children}</EasyModeProvider>
+          {role === "SUPER_ADMIN" && <Suspense fallback={null}><ArchitectLoader badge={0} /></Suspense>}
+        </body>
+      </html>
+    );
+  }
   // Architect badge (Derrick only): radar alerts, workflow bottlenecks and confirmations waiting
   const badge = role === "SUPER_ADMIN"
     ? (await radarItems()).filter((i) => i.severity !== "info" || i.category === "Workflow").length + (await prisma.changeRequest.count({ where: { status: "PROPOSED" } }))
