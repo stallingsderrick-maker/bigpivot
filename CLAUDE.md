@@ -50,15 +50,6 @@ Layout: pages should be tight and process-led. Home is two paths ("I need work d
 
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 
-## Marine app (/marine) — Big Pivot Marine
-- Separate brand in the same codebase. `src/proxy.ts` sets `x-bp-path`; the root layout skips Big Pivot chrome for `/marine` and `src/app/marine/layout.tsx` draws the marine header (Riverfront scheme). Hidden (404) for everyone but admins until `marine.public` is on.
-- Feature switches: `src/lib/marine/features.ts` (`FeatureRollout` keys `marine.*`), managed on `/admin` → **Marine** tab (Derrick only, `src/app/admin/MarineAdmin.tsx`): phase 1 (favorites first, parts protection, on-my-way ETA/live location, change orders, symptom checker, price guide, Boat Helper) default ON; phase 2 (event & fun services, photo/video posts, groups, group texts, Dock Neighbors, events/RSVP, bring list, places, shop directory, trips/check-ins, weather) default OFF. Guard pages with `marineAccess(feature)`; admins see switched-off features with a preview note.
-- Data: `Marine*`, `Boater`, `Boat` models; samples in `src/lib/marine/samples.ts` (made-up business names, `sample: true`); demo identities via cookie `bp_mrole` (BOATER = Sam Rivers, PRO = Ray Dawson, a Starter/uninsured mechanic).
-- Jobs: diagnose first → quote (parts/labor split; level caps in `PRO_LEVELS`) → boater approves (uninsured acknowledgement) → parts paid straight to shops (`MarinePart`, 7/14-day automation) → change orders → done → boater approves with "fixed it?" + rating (feeds accuracy/on-time). Payments are status notes only (not wired to Stripe yet).
-- Messages: every text/email goes through `sendMarine()` into `MarineMessage` (simulated until an SMS/email provider is connected); log shown on the Marine tab. Marine automations (`src/lib/marine/automations.ts`) run inside `runAutomations`.
-- Media: `/api/marine/upload` (images ≤8 MB, videos ≤40 MB) stores files in `DATA_DIR/media` (or `./.media` locally) → served by `/api/marine/media/[id]`.
-- Weather: NWS API (`src/lib/marine/weather.ts`, 30-min cache, null on failure). Boat Helper: `src/lib/marine/helper.ts` (Claude, falls back to built-in answers).
-
 ## "No Jack Legs" Hard Quality Gate
 A contractor **cannot appear in public search or bid on municipal scopes** until `verificationStatus === "VERIFIED"`,
 which requires ALL of:

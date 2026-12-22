@@ -1,6 +1,4 @@
 import { prisma } from "./prisma";
-import { ensureMarineSamples } from "./marine/samples";
-import { runMarineAutomations } from "./marine/automations";
 import { simplifyDemoData } from "./simplify";
 import { payoutEscrow } from "./payments";
 import { ensurePrivateSamples } from "./samples";
@@ -22,7 +20,6 @@ export type AutomationReport = { ranAt: string; actions: string[] };
 export async function runAutomations({ force = false } = {}): Promise<AutomationReport> {
   await ensurePrivateSamples();
   await simplifyDemoData();
-  await ensureMarineSamples();
   const last = await getStatus<AutomationReport>("automations.lastRun");
   if (!force && last && Date.now() - last.updatedAt.getTime() < 60_000) return last.value;
 
@@ -119,7 +116,6 @@ export async function runAutomations({ force = false } = {}): Promise<Automation
 
   await refreshBidFeed();
 
-  actions.push(...(await runMarineAutomations().catch((e) => { console.error("[marine automations]", e); return [] as string[]; })));
   const report = { ranAt: now.toISOString(), actions };
   await setStatus("automations.lastRun", report);
   if (actions.length) await audit("automation", "automations.run", "", "", { actions });

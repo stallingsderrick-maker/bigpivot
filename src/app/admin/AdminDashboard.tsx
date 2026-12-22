@@ -14,9 +14,7 @@ import { Blueprint, type BlueprintProps } from "./Blueprint";
 import { Map as MapIcon, Settings as SettingsIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { SettingsProps } from "./AdminSettings";
-import type { MarineAdminProps } from "./MarineAdmin";
-import { Anchor } from "lucide-react";
-const MarineAdmin = dynamic(() => import("./MarineAdmin").then((m) => m.MarineAdmin), { ssr: false });
+
 
 // Loaded only when Derrick opens Settings (kept out of everyone else's page code).
 const AdminSettings = dynamic(() => import("./AdminSettings").then((m) => m.AdminSettings), { ssr: false });
@@ -30,10 +28,9 @@ type Att = { id: string; name: string; email: string; company: string; tier: str
 const SAMPLE_CSV = `NegotiationID,Title,Type,Trade,OpenDate,CloseDate,Department
 26HV0440,Chiller Overhaul — Eastern Market Shed 5,RFQ,HVAC,2026-12-08,2027-01-09,General Services Department`;
 
-export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg, checkinUrl, published, blueprint, settings, marine, initialTab }: {
+export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg, checkinUrl, published, blueprint, settings, initialTab }: {
   blueprint: BlueprintProps;
   settings: SettingsProps | null;
-  marine: MarineAdminProps | null;
   initialTab?: string;
   name: string; packets: Packet[]; roster: Roster[]; digest: Digest[]; workshop: Att[]; qrSvg: string; checkinUrl: string; published: { key: ModuleKey; label: string }[];
 }) {
@@ -44,7 +41,6 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
     { k: "workshop", l: "Workshop", i: GraduationCap },
     { k: "blueprint", l: "Blueprint", i: MapIcon },
     ...(settings ? [{ k: "settings", l: "Settings", i: SettingsIcon }] : []),
-    ...(marine ? [{ k: "marine", l: "Marine", i: Anchor }] : []),
   ];
   const tabs = [...base, ...published.map((p) => ({ k: p.key as string, l: p.label, i: FileCheck2 }))];
   const [tab, setTab] = useState(initialTab && tabs.some((t) => t.k === initialTab) ? initialTab : "queue");
@@ -61,7 +57,6 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
       <p className="text-slate-600">Welcome back, {name}.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => { setTab("blueprint"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }} className="btn-primary"><MapIcon className="h-4 w-4" /> Blueprint — how it all works</button>
-        {marine && <button onClick={() => { setTab("marine"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }} className="btn-secondary"><Anchor className="h-4 w-4" /> Marine app & switches</button>}
         {settings && <button onClick={() => { setTab("settings"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }} className="btn-secondary"><SettingsIcon className="h-4 w-4" /> Settings, looks & contractor sign-up link</button>}
       </div>
 
@@ -215,7 +210,6 @@ export function AdminDashboard({ name, packets, roster, digest, workshop, qrSvg,
 
       {tab === "blueprint" && <div className="mt-6"><Blueprint {...blueprint} /></div>}
       {tab === "settings" && settings && <div className="mt-6"><AdminSettings {...settings} /></div>}
-      {tab === "marine" && marine && <div className="mt-6"><MarineAdmin {...marine} /></div>}
 
       {published.map((p) => tab === p.key && (
         <section key={p.key} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
