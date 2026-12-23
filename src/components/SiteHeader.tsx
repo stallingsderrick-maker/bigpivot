@@ -6,14 +6,12 @@ import { prisma } from "@/lib/prisma";
 import { notificationScope } from "@/app/actions";
 import { ThemeToggle } from "./ThemeToggle";
 import { EasyToggle } from "./easy/EasyMode";
-import { getSiteFeatures } from "@/lib/sitefeatures";
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Admin Dashboard" },
   { href: "/overview", label: "At a Glance" },
   { href: "/contractors", label: "Directory" },
   { href: "/bids", label: "Bid Board" },
-  { href: "/price-benchmarks", label: "Prices" },
   { href: "/workshop/checkin", label: "Workshop Check-In" },
   { href: "/trust-ledger", label: "Trust Ledger" },
 ];
@@ -30,7 +28,6 @@ const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   CONTRACTOR: [
     { href: "/contractor", label: "My Dashboard" },
     { href: "/bids", label: "Bid Board" },
-    { href: "/price-benchmarks", label: "District Prices" },
     { href: "/contractor/capability-statement", label: "Capability Statement" },
     { href: "/showcase", label: "Showcase" },
   ],
@@ -47,8 +44,7 @@ const NAV: Record<DemoRole, { href: string; label: string }[]> = {
 
 export async function SiteHeader({ role, theme, showSignOut }: { role: DemoRole; theme: "light" | "dark"; showSignOut?: boolean }) {
   const scope = await notificationScope(role);
-  const { priceTool } = await getSiteFeatures();
-  const nav = NAV[role].filter((n) => n.href !== "/price-benchmarks" || priceTool);
+  const nav = NAV[role];
   const unread = scope ? await prisma.notification.count({ where: { ...scope, readAt: null, channel: "IN_APP" } }) : 0;
   const cta =
     role === "BUYER_MUNICIPAL" ? { href: "/buyer/jobs/new", label: "Post a Scope" }
