@@ -6,12 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { notificationScope } from "@/app/actions";
 import { ThemeToggle } from "./ThemeToggle";
 import { EasyToggle } from "./easy/EasyMode";
+import { getSiteFeatures } from "@/lib/sitefeatures";
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Admin Dashboard" },
   { href: "/overview", label: "At a Glance" },
   { href: "/contractors", label: "Directory" },
   { href: "/bids", label: "Bid Board" },
+  { href: "/price-benchmarks", label: "Prices" },
   { href: "/workshop/checkin", label: "Workshop Check-In" },
   { href: "/trust-ledger", label: "Trust Ledger" },
 ];
@@ -28,6 +30,7 @@ const NAV: Record<DemoRole, { href: string; label: string }[]> = {
   CONTRACTOR: [
     { href: "/contractor", label: "My Dashboard" },
     { href: "/bids", label: "Bid Board" },
+    { href: "/price-benchmarks", label: "District Prices" },
     { href: "/contractor/capability-statement", label: "Capability Statement" },
     { href: "/showcase", label: "Showcase" },
   ],
@@ -44,6 +47,8 @@ const NAV: Record<DemoRole, { href: string; label: string }[]> = {
 
 export async function SiteHeader({ role, theme, showSignOut }: { role: DemoRole; theme: "light" | "dark"; showSignOut?: boolean }) {
   const scope = await notificationScope(role);
+  const { priceTool } = await getSiteFeatures();
+  const nav = NAV[role].filter((n) => n.href !== "/price-benchmarks" || priceTool);
   const unread = scope ? await prisma.notification.count({ where: { ...scope, readAt: null, channel: "IN_APP" } }) : 0;
   const cta =
     role === "BUYER_MUNICIPAL" ? { href: "/buyer/jobs/new", label: "Post a Scope" }
@@ -62,7 +67,7 @@ export async function SiteHeader({ role, theme, showSignOut }: { role: DemoRole;
           </span>
         </Link>
         <nav className="hidden items-center gap-1 xl:flex">
-          {NAV[role].map((n) => (
+          {nav.map((n) => (
             <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-card hover:text-navy">{n.label}</Link>
           ))}
         </nav>
@@ -80,7 +85,7 @@ export async function SiteHeader({ role, theme, showSignOut }: { role: DemoRole;
         </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-2 py-1 xl:hidden">
-        {NAV[role].map((n) => (
+        {nav.map((n) => (
           <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-slate-700">{n.label}</Link>
         ))}
       </nav>

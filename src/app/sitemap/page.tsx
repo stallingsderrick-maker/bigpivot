@@ -31,6 +31,7 @@ const GROUPS: { key: string; title: string; who: string; icon: typeof Map; items
     items: [
       { href: "/contractor/onboarding", t: "Get Verified", d: "Step-by-step checklist to pass the \"No Jack Legs\" quality gate." },
       { href: "/bids", t: "Bid Board", d: "City of Detroit / DHC solicitations and buyer scopes; one-click bid packet." },
+      { href: "/price-benchmarks", t: "District Price Benchmarks", d: "What Detroit Public Schools pays contractors — unit prices from public contracts." },
       { href: "/contractor", t: "Contractor Dashboard", d: "Trust Score, matched jobs, payouts and alerts (switch to Verified Contractor)." },
       { href: "/contractor/capability-statement", t: "Capability Statement", d: "Make a government-ready one-page PDF about your company." },
       { href: "/contractor/referrals", t: "Referral Rewards", d: "Earn free months and bonuses for bringing others onto Big Pivot." },

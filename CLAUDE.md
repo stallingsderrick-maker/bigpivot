@@ -48,6 +48,8 @@ Simple sample data: `src/lib/simplify.ts` `simplifyDemoData()` (once per DB, fro
 
 Layout: pages should be tight and process-led. Home is two paths ("I need work done" / "I'm a contractor"), each 4 steps. `src/components/ProcessSteps.tsx` (`FLOWS.buyer` / `FLOWS.contractor`) is the "you are here" bar on /buyer/jobs/new, /buyer, /escrow, /bids, /contractor/onboarding, /contractor — add it to any new step page. Default reading format is compact. Comments panel has "Copy all open comments for Claude" so Derrick can paste his notes into chat.
 
+District Price Benchmarks: `/price-benchmarks` (site feature `priceTool`, default on) shows what Detroit Public Schools pays contractors — 286 trades/facilities contracts and ~1,000 unit-price lines read from contract documents (`src/data/dpscd-*.json`, `src/lib/dpscd.ts`). Contractors and admins see everything; visitors see totals and a "get verified" teaser. Refresh the data with `python3 -I scripts/dpscd/extract.py` (needs pdftotext; hosts api2.detroitk12.org allowed in the cloud environment).
+
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 
 ## "No Jack Legs" Hard Quality Gate
