@@ -48,7 +48,7 @@ Simple sample data: `src/lib/simplify.ts` `simplifyDemoData()` (once per DB, fro
 
 Layout: pages should be tight and process-led. Home is two paths ("I need work done" / "I'm a contractor"), each 4 steps. `src/components/ProcessSteps.tsx` (`FLOWS.buyer` / `FLOWS.contractor`) is the "you are here" bar on /buyer/jobs/new, /buyer, /escrow, /bids, /contractor/onboarding, /contractor — add it to any new step page. Default reading format is compact. Comments panel has "Copy all open comments for Claude" so Derrick can paste his notes into chat.
 
-Guided tour for Regina/newcomers: share `/regina` (sets cookie `bp_tour`, opens `/tour`). Tour mode swaps the site header/footer for a slim 4-stop bar (`src/components/tour/TourBar.tsx`): 1 `/join` prefilled with sample answers (`SAMPLE()` in JoinFlow) → 2 `/tour/file` (what we keep on file, masked EIN, 7 checks) → 3 `/contractor` (the filled sample dashboard) → 4 `/workshop` + Bid-Ready help card. "Exit tour" clears it.
+Guided tour for Regina/newcomers: share `/regina` (sets cookie `bp_tour`, opens the intro `/tour/why` — why Big Pivot matters — then `/tour`). Tour mode swaps the site header/footer for a slim 4-stop bar (`src/components/tour/TourBar.tsx`): 1 `/join` prefilled with sample answers (`SAMPLE()` in JoinFlow) → 2 `/tour/file` (what we keep on file, masked EIN, 7 checks) → 3 `/contractor` (the filled sample dashboard) → 4 `/workshop` + Bid-Ready help card. "Exit tour" clears it.
 
 `/overview` is the one-screen "At a Glance" summary, `/how-it-works` the clickable flow chart, `/sitemap` the page directory. Easy Mode (`src/components/easy/EasyMode.tsx`, cookie `bp_easy`, header toggle + first-visit prompt) shows `<Explainer>` tips — add a short plain-English one when you build a new page.
 

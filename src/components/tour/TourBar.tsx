@@ -7,6 +7,7 @@ import { endTour } from "@/app/actions";
 
 // Slim header shown instead of the full site menu during the guided tour (/regina).
 const STOPS = [
+  { href: "/tour/why", label: "Why" },
   { href: "/join", label: "1 · Sign up" },
   { href: "/tour/file", label: "2 · On file" },
   { href: "/contractor", label: "3 · Dashboard" },
@@ -23,7 +24,7 @@ export function TourBar() {
         <Link href="/tour" className="flex items-center gap-2 font-extrabold"><ShieldCheck className="h-5 w-5 text-gold-bright" />Big Pivot tour</Link>
         <nav className="flex flex-wrap gap-1 text-sm">
           {STOPS.map((s) => (
-            <Link key={s.href} href={s.href} className={`rounded-full px-3 py-1 font-semibold ${path.startsWith(s.href) ? "bg-gold-bright text-navy" : "text-white/80 hover:bg-white/10"}`}>{s.label}</Link>
+            <Link key={s.href} href={s.href} className={`rounded-full px-3 py-1 font-semibold ${(s.href === "/tour/why" ? path === s.href : path.startsWith(s.href)) ? "bg-gold-bright text-navy" : "text-white/80 hover:bg-white/10"}`}>{s.label}</Link>
           ))}
         </nav>
         <button disabled={pending} onClick={() => start(async () => { await endTour(); router.push("/"); })} className="ml-auto text-xs text-white/60 hover:text-white">Exit tour</button>
