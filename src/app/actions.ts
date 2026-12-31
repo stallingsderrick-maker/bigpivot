@@ -734,3 +734,19 @@ export async function resumeEscrowCheckout(escrowId: string) {
   if (!r.ok) return { ok: false as const, error: r.error };
   return r.v ? { ok: true as const, url: r.v } : { ok: false as const, error: "Couldn't start checkout." };
 }
+
+// Guided tour: remember the contractor the visitor just registered and open the next step.
+export async function tourStep(step: "file" | "dashboard", contractorId?: string) {
+  const c = await cookies();
+  const opts = { path: "/", sameSite: "lax" as const, maxAge: 60 * 60 * 24 * 14 };
+  if (contractorId) c.set("bp_tour_c", contractorId, opts);
+  if (step === "dashboard") c.set("bp_role", "CONTRACTOR", opts);
+  revalidatePath("/", "layout");
+}
+
+export async function endTour() {
+  const c = await cookies();
+  c.delete("bp_tour");
+  c.delete("bp_tour_c");
+  revalidatePath("/", "layout");
+}

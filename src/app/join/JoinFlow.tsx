@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, PartyPopper, ShieldCheck, Sparkles } from "lucide-react";
-import { setRole, submitOnboarding, type OnboardingInput } from "@/app/actions";
+import { setRole, submitOnboarding, tourStep, type OnboardingInput } from "@/app/actions";
 import { useRouter } from "next/navigation";
 import { JoinHelp } from "./JoinHelp";
 import { BADGES, TRADES } from "@/lib/constants";
@@ -19,13 +19,24 @@ const MISSING_SHORT: Record<string, string> = {
 const inAYear = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
 
 // A one-question-at-a-time contractor sign-up. No menus, big buttons, a progress bar that fills up.
-export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string; trialDays: number; referredByToken?: string }) {
+// Sample answers for the guided tour (/regina) so a demo sign-up is just "Next, Next, Next".
+const SAMPLE = () => ({
+  trade: "HVAC", legalName: "Eastside Comfort Mechanical LLC", dbaName: "Eastside Comfort", entityType: "LLC", zipCode: "48214", ein: "38-4417262", lara: "MI-MECH-7104455", glAmount: 1000000, glExpires: inAYear(),
+  w9: true as boolean | null, bankName: "Eastside Comfort Mechanical LLC", net45: true as boolean | null, badges: ["Detroit-Based", "MBE"], usesSubs: false, contactName: "Marcus Bell", phone: "(313) 555-0142", email: "marcus@eastsidecomfort.sample",
+  refs: [
+    { contactName: "Tanya Rhodes", companyName: "Rivertown Property Group", email: "tanya@rivertown.sample", phone: "(313) 555-0170", projectSummary: "Replaced 12 rooftop units, 2025" },
+    { contactName: "Leon Carter", companyName: "Carter General Contracting", email: "leon@cartergc.sample", phone: "(313) 555-0188", projectSummary: "HVAC sub on a 40-unit rehab" },
+    { contactName: "Gloria Diaz", companyName: "Mexicantown Bakery", email: "gloria@mxbakery.sample", phone: "(313) 555-0119", projectSummary: "Kitchen exhaust and furnace install" },
+  ],
+});
+
+export function JoinFlow({ promo, trialDays, referredByToken, tour = false }: { promo: string; trialDays: number; referredByToken?: string; tour?: boolean }) {
   const [step, setStep] = useState(0);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ gatePass: boolean; promoApplied: boolean; id: string; missing: { key: string; label: string }[] } | null>(null);
-  const [f, setF] = useState({
+  const [f, setF] = useState(() => tour ? SAMPLE() : {
     trade: "", legalName: "", dbaName: "", entityType: "", zipCode: "", ein: "", lara: "", glAmount: 0, glExpires: inAYear(),
     w9: null as boolean | null, bankName: "", net45: null as boolean | null, badges: [] as string[], usesSubs: false, contactName: "", phone: "", email: "", refs: [blankRef(), blankRef(), blankRef()],
   });
@@ -165,8 +176,12 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
       <div className="mx-auto flex min-h-full max-w-2xl flex-col px-4 py-6">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2 font-extrabold text-navy"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy"><ShieldCheck className="h-4 w-4 text-gold-bright" /></span>Big Pivot</span>
-          {!done && <span className="text-xs font-semibold text-slate-500">Step {step + 1} of {steps.length}</span>}
+          <span className="flex items-center gap-3">
+            {!done && <span className="text-xs font-semibold text-slate-500">Step {step + 1} of {steps.length}</span>}
+            {tour && <Link href="/tour" className="text-xs font-semibold text-brand hover:underline">← Back to the tour</Link>}
+          </span>
         </div>
+        {tour && !done && <p className="mt-3 rounded-lg bg-amber-50 p-2 text-center text-xs text-amber-900">Sample answers are already filled in — just press <b>Next</b> on each screen.</p>}
         {!done && (
           <>
             <div className="mt-3 h-2 rounded-full bg-slate-200"><div className="h-2 rounded-full bg-brand transition-all duration-500" style={{ width: `${((step + 1) / steps.length) * 100}%` }} /></div>
@@ -194,8 +209,12 @@ export function JoinFlow({ promo, trialDays, referredByToken }: { promo: string;
                 <div className="font-bold text-navy">What happens next</div>
                 <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-700"><li>We check your license and insurance.</li><li>Your references get a quick link to vouch for you.</li><li>Once approved, you&apos;ll get alerts when matching jobs post.</li></ol>
               </div>
+              {tour ? (
+                <button disabled={pending} onClick={() => start(async () => { await tourStep("file", done.id); router.push("/tour/file"); })} className="btn-primary px-6 py-3 text-base">{pending ? "Opening…" : "Next: see what we keep on file"} <ArrowRight className="h-4 w-4" /></button>
+              ) : (<>
               <button disabled={pending} onClick={() => start(async () => { await setRole("CONTRACTOR"); router.push("/contractor?welcome=1"); })} className="btn-primary px-6 py-3 text-base">{pending ? "Opening…" : "Go to my dashboard"} <ArrowRight className="h-4 w-4" /></button>
               <div><Link href="/bids" className="text-sm font-semibold text-brand hover:underline">Or browse open jobs</Link></div>
+              </>)}
             </div>
           ) : (
             <div key={step} className="animate-[fadein_.3s_ease-out]">
