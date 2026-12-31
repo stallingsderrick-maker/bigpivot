@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, PartyPopper, ShieldCheck, Sparkles } from "lucide-react";
 import { setRole, submitOnboarding, tourStep, type OnboardingInput } from "@/app/actions";
 import { useRouter } from "next/navigation";
-import { JoinHelp } from "./JoinHelp";
+import { JoinHelp, StepHelp } from "./JoinHelp";
 import { BADGES, TRADES } from "@/lib/constants";
 import { Explainer } from "@/components/easy/EasyMode";
 
@@ -68,7 +68,7 @@ export function JoinFlow({ promo, trialDays, referredByToken, tour = false }: { 
           <Field label="Legal business name"><input className="input text-lg" value={f.legalName} onChange={(e) => set("legalName", e.target.value)} placeholder="Grand River Mechanical LLC" autoFocus /></Field>
           <Field label="Do you go by another name? (optional)"><input className="input" value={f.dbaName} onChange={(e) => set("dbaName", e.target.value)} placeholder="Grand River Heating" /></Field>
           <div className="label">Business type</div>
-          <div className="grid grid-cols-3 gap-2">{[["LLC", "LLC"], ["CORPORATION", "Corporation"], ["SOLE_PROP", "Just me (sole prop)"]].map(([k, l]) => <Tile key={k} on={f.entityType === k} onClick={() => set("entityType", k)}>{l}</Tile>)}</div>
+          <div className="grid grid-cols-3 gap-2">{[["LLC", "LLC", "Most small contractors"], ["CORPORATION", "Corporation", "Inc. or Corp."], ["SOLE_PROP", "Just me (sole prop)", "No LLC filed yet"]].map(([k, l, h]) => <Tile key={k} on={f.entityType === k} onClick={() => set("entityType", k)}><span className="block">{l}</span><span className="block text-xs font-normal text-slate-500">{h}</span></Tile>)}</div>
           {f.entityType === "SOLE_PROP" && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">No problem — keep going! To bid on City and DHC work you&apos;ll need an LLC or corporation. Our Bid-Ready team can help you set one up.</p>}
         </div>
       ),
@@ -95,7 +95,7 @@ export function JoinFlow({ promo, trialDays, referredByToken, tour = false }: { 
       title: "Insurance", sub: "How much general liability coverage do you carry?", ok: f.glAmount > 0,
       body: (
         <div className="space-y-3 text-left">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[[500000, "Under $1M"], [1000000, "$1M"], [2000000, "$2M"], [5000000, "$5M+"]].map(([v, l]) => <Tile key={v} on={f.glAmount === v} onClick={() => set("glAmount", v as number)}>{l}</Tile>)}</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([[500000, "Under $1M", "or no policy yet"], [1000000, "$1M", "Meets the minimum"], [2000000, "$2M", "Bigger commercial jobs"], [5000000, "$5M+", "Large / government"]] as const).map(([v, l, h]) => <Tile key={v} on={f.glAmount === v} onClick={() => set("glAmount", v)}><span className="block">{l}</span><span className="block text-xs font-normal text-slate-500">{h}</span></Tile>)}</div>
           {f.glAmount > 0 && f.glAmount < 1000000 && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">You&apos;ll need $1M to be listed. Keep going — we can connect you with an insurance agent.</p>}
           <Field label="When does it expire?"><input type="date" className="input" value={f.glExpires} onChange={(e) => set("glExpires", e.target.value)} /></Field>
         </div>
@@ -105,9 +105,10 @@ export function JoinFlow({ promo, trialDays, referredByToken, tour = false }: { 
       title: "Quick yes or no", sub: "Three fast ones.", ok: f.w9 !== null && f.net45 !== null,
       body: (
         <div className="space-y-4 text-left">
-          <YesNo q="Do you have a current W-9 (March 2024 version)?" v={f.w9} on={(v) => set("w9", v)} />
+          <YesNo q="Do you have a current W-9 (March 2024 version)?" v={f.w9} on={(v) => set("w9", v)} hint="A free one-page IRS form with your business name and EIN. Says “Rev. March 2024” in the top-left corner. No? Pick No — it takes 5 minutes later." />
           <YesNo q="Can your business wait 30–45 days to get paid on government jobs?" v={f.net45} on={(v) => set("net45", v)} hint="Many City jobs pay this way. If not, ask us about getting paid early." />
           <Field label="What name is on your business bank account?"><input className="input" value={f.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder={f.legalName || "Same as your business name"} /></Field>
+          <p className="-mt-1 text-xs text-slate-500">Look at the top of your bank statement. It should match your business name or DBA — a personal account won&apos;t count. No business account yet? Leave it blank.</p>
         </div>
       ),
     },
@@ -222,6 +223,7 @@ export function JoinFlow({ promo, trialDays, referredByToken, tour = false }: { 
               <p className="mt-1 text-slate-600">{cur.sub}</p>
               {step === 0 && <div className="mt-3 text-left"><Explainer title="Why sign up?">Only checked, licensed and insured contractors are listed, so buyers trust them. That means better jobs and payment that&apos;s held safely before you start.</Explainer></div>}
               <div className="mt-6">{cur.body}</div>
+              <StepHelp step={step} />
               {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             </div>
           )}
