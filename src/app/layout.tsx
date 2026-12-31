@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <head><style>{schemeCss}</style></head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen font-sans antialiased`}>
         <EasyModeProvider initial={easyCookie === "on"}>
-        {tour ? <TourBar /> : <>
+        {tour ? <TourBar scheme={scheme} /> : <>
         {features.demoBanner && <DemoBanner />}
         {features.viewBar && <DemoRoleBar role={role} signedInAs={role === "SUPER_ADMIN" ? "Derrick (Admin)" : role === "OPS_DIRECTOR" ? "Regina (Admin)" : undefined} />}
         <SiteHeader role={role} theme={theme} showSignOut={!features.viewBar} />

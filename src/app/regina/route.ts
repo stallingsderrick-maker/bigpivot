@@ -8,5 +8,6 @@ export function GET() {
   res.cookies.set("bp_tour", "1", opts);
   res.cookies.set("bp_role", "PUBLIC", opts);
   res.cookies.delete("bp_tour_c");
+  res.cookies.set("bp_scheme", "civic", { ...opts, maxAge: 60 * 60 * 24 * 365 }); // start in blue; the Colors button flips through others
   return res;
 }
